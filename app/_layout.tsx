@@ -20,6 +20,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StyleSheet } from "react-native";
 import { setApiBase } from "@/lib/shared";
 import { getSavedLocale } from "@/lib/storage";
+import { initObservability, wrapRootComponent } from "@/lib/observability";
 import "@/lib/i18n";
 import i18n from "@/lib/i18n";
 import { colors } from "@/theme/colors";
@@ -35,13 +36,17 @@ const queryClient = new QueryClient({
   },
 });
 
-// Configure API base URL
-const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  "https://borderpulse-production.up.railway.app/api/v1";
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+if (!API_URL) {
+  throw new Error(
+    "EXPO_PUBLIC_API_URL is not set. Define it in your .env before building."
+  );
+}
 setApiBase(API_URL);
 
-export default function RootLayout() {
+initObservability();
+
+function RootLayout() {
   const [fontsLoaded] = useFonts({
     Outfit: Outfit_400Regular,
     "Outfit-Medium": Outfit_500Medium,
@@ -92,3 +97,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy[950],
   },
 });
+
+export default wrapRootComponent(RootLayout);

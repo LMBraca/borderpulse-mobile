@@ -48,3 +48,7 @@ Thumbs.db
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+
+.env.local
+
+.env.local

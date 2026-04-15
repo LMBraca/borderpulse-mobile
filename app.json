@@ -4,35 +4,57 @@
     "slug": "borderpulse",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/logo.png",
     "scheme": "borderpulse",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/splash.png",
+      "image": "./assets/images/logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#060E1A"
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.borderpulse.app",
-      "backgroundColor": "#060E1A"
+      "buildNumber": "1",
+      "backgroundColor": "#060E1A",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/logo.png",
         "backgroundColor": "#060E1A"
       },
-      "package": "com.borderpulse.app"
+      "package": "com.borderpulse.app",
+      "versionCode": 1
     },
-    "plugins": ["expo-router", "expo-font", "expo-localization", "expo-asset"],
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-localization",
+      "expo-asset",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "borderpulse-mobile",
+          "organization": "luis-bracamontes"
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
       "router": {
         "origin": false
+      },
+      "eas": {
+        "projectId": "034594d4-1fcd-4e34-826d-41ca06e1e419"
       }
-    }
+    },
+    "owner": "lmbraca"
   }
 }
