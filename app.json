@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "BorderPulse",
+    "slug": "borderpulse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "borderpulse",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#060E1A"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.borderpulse.app",
+      "backgroundColor": "#060E1A"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#060E1A"
+      },
+      "package": "com.borderpulse.app"
+    },
+    "plugins": ["expo-router", "expo-font", "expo-localization", "expo-asset"],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      }
+    }
+  }
+}
