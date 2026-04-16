@@ -56,6 +56,13 @@ function formatHour(hour: number): string {
   return `${hour - 12}p`;
 }
 
+function formatHourLong(hour: number): string {
+  if (hour === 0) return "12 AM";
+  if (hour < 12) return `${hour} AM`;
+  if (hour === 12) return "12 PM";
+  return `${hour - 12} PM`;
+}
+
 function buildPath(
   points: { x: number; y: number }[],
   smooth: boolean = true
@@ -141,29 +148,36 @@ export default function WaitTimeChart({
       });
 
     const today = new Date();
-    const futureHours = predictions.filter((h) => h.hour >= currentHour);
-    const predictionPoints: ChartPoint[] = futureHours.map((h) => {
-      const d = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate(),
-        h.hour,
-        0,
-        0
-      );
-      return {
-        x: d.getTime(),
-        label: formatHour(h.hour),
-        actual: null,
-        predicted: h.predictedWait,
-        p25: h.p25Wait,
-        p75: h.p75Wait,
-        confidence: h.confidence,
-      };
-    });
+    const hasActual = actualPoints.length > 0;
+    const predictionPoints: ChartPoint[] = predictions
+      .map((h) => {
+        const d = new Date(
+          today.getFullYear(),
+          today.getMonth(),
+          today.getDate(),
+          h.hour,
+          0,
+          0
+        );
+        return {
+          x: d.getTime(),
+          label: formatHour(h.hour),
+          actual: null,
+          predicted: h.predictedWait,
+          p25: h.p25Wait,
+          p75: h.p75Wait,
+          confidence: h.confidence,
+        };
+      })
+      // When we have actual data, the bridge anchors the forecast at "now".
+      // Drop predictions whose timestamp is at or before "now" so the dashed
+      // line never goes backwards from the bridge to a same-hour:00 point.
+      // Without actual data, keep the current hour so the chart isn't empty.
+      .filter((p) => (hasActual ? p.x > now : p.x >= now - 60 * 60 * 1000))
+      .sort((a, b) => a.x - b.x);
 
     const bridge: ChartPoint[] = [];
-    if (actualPoints.length > 0 && predictionPoints.length > 0) {
+    if (hasActual && predictionPoints.length > 0) {
       const lastActual = actualPoints[actualPoints.length - 1];
       bridge.push({
         x: now,
@@ -176,15 +190,7 @@ export default function WaitTimeChart({
     }
 
     return [...actualPoints, ...bridge, ...predictionPoints];
-  }, [
-    recentHistory,
-    predictions,
-    laneTypeId,
-    currentHour,
-    now,
-    sixHoursAgo,
-    t,
-  ]);
+  }, [recentHistory, predictions, laneTypeId, now, sixHoursAgo, t]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     setWidth(e.nativeEvent.layout.width);
@@ -297,12 +303,32 @@ export default function WaitTimeChart({
     setSelectedIndex(selectedIndex === idx ? null : idx);
   };
 
+  // Build a localized best-time message from the structured data so we don't
+  // depend on the API's English-only `message` field.
+  const bestMessage = (() => {
+    if (!bestTime || bestTime.bestHour == null || bestTime.bestWait == null) {
+      return null;
+    }
+    const current = bestTime.currentWait ?? bestTime.bestWait;
+    // Negative savings means NOW is already better than the best forecast
+    if (current <= bestTime.bestWait) return t("chart.bestNow");
+    const savings = current - bestTime.bestWait;
+    if (savings < 5) return t("chart.bestStable");
+    if (bestTime.bestHour <= currentHour) return t("chart.bestNow");
+    return t("chart.bestLater", {
+      time: formatHourLong(bestTime.bestHour),
+      wait: Math.round(bestTime.bestWait),
+      savings: Math.round(savings),
+      current: Math.round(current),
+    });
+  })();
+
   return (
     <View>
-      {bestTime && (
+      {bestMessage && (
         <View style={styles.bestTimeCard}>
-          <Text style={styles.bestTimeText}>{bestTime.message}</Text>
-          {bestTime.confidence === "low" && (
+          <Text style={styles.bestTimeText}>{bestMessage}</Text>
+          {bestTime?.confidence === "low" && (
             <Text style={styles.bestTimeLow}>
               {t("chart.lowConfidenceNote")}
             </Text>

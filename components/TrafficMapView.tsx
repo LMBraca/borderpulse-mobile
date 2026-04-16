@@ -134,11 +134,13 @@ export default function TrafficMapView({
   return (
     <View style={styles.container}>
       <WebView
-        source={{ html: html! }}
+        source={{ html: html!, baseUrl: "https://api.mapbox.com" }}
         style={styles.webview}
         scrollEnabled={false}
         javaScriptEnabled
+        domStorageEnabled
         originWhitelist={["*"]}
+        mixedContentMode="always"
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
       />

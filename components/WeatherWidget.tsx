@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
+import { usePreferences } from "@/hooks/usePreferences";
 import { colors } from "@/theme/colors";
 
 interface WeatherData {
@@ -18,11 +19,12 @@ export default function WeatherWidget({
   longitude,
 }: WeatherWidgetProps) {
   const { t } = useTranslation();
+  const { temperatureUnit } = usePreferences();
   const [weather, setWeather] = useState<WeatherData | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&temperature_unit=fahrenheit`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&temperature_unit=${temperatureUnit}`;
 
     fetch(url)
       .then((r) => r.json())
@@ -41,17 +43,21 @@ export default function WeatherWidget({
     return () => {
       cancelled = true;
     };
-  }, [latitude, longitude]);
+  }, [latitude, longitude, temperatureUnit]);
 
   if (!weather) return null;
 
   const desc = t(`weather.${weather.weatherCode}`, {
     defaultValue: t("weather.unknown"),
   });
+  const unitLabel = temperatureUnit === "celsius" ? "°C" : "°F";
 
   return (
     <View>
-      <Text style={styles.temp}>{weather.temperature}°F</Text>
+      <Text style={styles.temp}>
+        {weather.temperature}
+        {unitLabel}
+      </Text>
       <Text style={styles.desc}>{desc}</Text>
     </View>
   );

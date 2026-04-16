@@ -4,6 +4,9 @@ import {
   setPreferredLane as storePreferredLane,
   getUserTimezone,
   setUserTimezone as storeTimezone,
+  getTemperatureUnit,
+  setTemperatureUnit as storeTemperatureUnit,
+  type TemperatureUnit,
 } from "@/lib/storage";
 import type { LaneCode } from "@/lib/shared";
 
@@ -11,16 +14,20 @@ export function usePreferences() {
   const [preferredLane, setPreferredLaneState] =
     useState<LaneCode>("standard_vehicle");
   const [timezone, setTimezoneState] = useState("America/Tijuana");
+  const [temperatureUnit, setTemperatureUnitState] =
+    useState<TemperatureUnit>("fahrenheit");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const [lane, tz] = await Promise.all([
+      const [lane, tz, unit] = await Promise.all([
         getPreferredLane(),
         getUserTimezone(),
+        getTemperatureUnit(),
       ]);
       setPreferredLaneState(lane as LaneCode);
       setTimezoneState(tz);
+      setTemperatureUnitState(unit);
       setLoading(false);
     })();
   }, []);
@@ -35,5 +42,18 @@ export function usePreferences() {
     await storeTimezone(tz);
   }, []);
 
-  return { preferredLane, timezone, loading, setPreferredLane, setTimezone };
+  const setTemperatureUnit = useCallback(async (unit: TemperatureUnit) => {
+    setTemperatureUnitState(unit);
+    await storeTemperatureUnit(unit);
+  }, []);
+
+  return {
+    preferredLane,
+    timezone,
+    temperatureUnit,
+    loading,
+    setPreferredLane,
+    setTimezone,
+    setTemperatureUnit,
+  };
 }

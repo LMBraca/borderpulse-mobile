@@ -5,6 +5,9 @@ const PREFERRED_LANE_KEY = "borderpulse_preferred_lane";
 const TIMEZONE_KEY = "borderpulse_timezone";
 const EXCHANGE_CACHE_KEY = "bp_exchange_rate";
 const LOCALE_KEY = "borderpulse_locale";
+const TEMP_UNIT_KEY = "borderpulse_temp_unit";
+
+export type TemperatureUnit = "fahrenheit" | "celsius";
 
 // Favorites
 export async function getFavorites(): Promise<number[]> {
@@ -104,4 +107,18 @@ export async function getSavedLocale(): Promise<string | null> {
 
 export async function setSavedLocale(locale: string): Promise<void> {
   await AsyncStorage.setItem(LOCALE_KEY, locale);
+}
+
+// Temperature unit
+export async function getTemperatureUnit(): Promise<TemperatureUnit> {
+  try {
+    const v = await AsyncStorage.getItem(TEMP_UNIT_KEY);
+    return v === "celsius" ? "celsius" : "fahrenheit";
+  } catch {
+    return "fahrenheit";
+  }
+}
+
+export async function setTemperatureUnit(unit: TemperatureUnit): Promise<void> {
+  await AsyncStorage.setItem(TEMP_UNIT_KEY, unit);
 }

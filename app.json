@@ -8,11 +8,6 @@
     "scheme": "borderpulse",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/logo.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#060E1A"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.borderpulse.app",
@@ -35,6 +30,19 @@
       "expo-font",
       "expo-localization",
       "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/logo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#060E1A",
+          "dark": {
+            "image": "./assets/images/logo.png",
+            "backgroundColor": "#060E1A"
+          }
+        }
+      ],
       [
         "@sentry/react-native/expo",
         {

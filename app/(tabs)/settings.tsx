@@ -19,6 +19,7 @@ import {
   CheckCircle,
   Github,
   Coffee,
+  Thermometer,
 } from "lucide-react-native";
 import { BORDER_TIMEZONES, LANE_CODES } from "@/lib/shared";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -33,8 +34,14 @@ type FeedbackType = "bug" | "feature" | "other";
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { preferredLane, timezone, setPreferredLane, setTimezone } =
-    usePreferences();
+  const {
+    preferredLane,
+    timezone,
+    temperatureUnit,
+    setPreferredLane,
+    setTimezone,
+    setTemperatureUnit,
+  } = usePreferences();
   const { locale, setLocale } = useLocale();
 
   const [fbType, setFbType] = useState<FeedbackType>("bug");
@@ -174,6 +181,42 @@ export default function SettingsScreen() {
                   ]}
                 >
                   {t(`lanes.full.${code}`)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/* Temperature unit */}
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Thermometer size={18} color={colors.slate[400]} />
+            <View style={styles.cardHeaderText}>
+              <Text style={styles.cardTitle}>
+                {t("settings.temperatureUnit")}
+              </Text>
+              <Text style={styles.cardDesc}>
+                {t("settings.temperatureUnitDesc")}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.optionRow}>
+            {(["fahrenheit", "celsius"] as const).map((unit) => (
+              <Pressable
+                key={unit}
+                onPress={() => setTemperatureUnit(unit)}
+                style={[
+                  styles.optionButton,
+                  temperatureUnit === unit && styles.optionButtonActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    temperatureUnit === unit && styles.optionTextActive,
+                  ]}
+                >
+                  {unit === "fahrenheit" ? "°F" : "°C"}
                 </Text>
               </Pressable>
             ))}
