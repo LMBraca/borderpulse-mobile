@@ -2,7 +2,7 @@
 
 **Effective date:** April 15, 2026
 **App:** BorderPulse (iOS & Android)
-**Contact:** luis@borderpulse.app
+**Contact:** lmbdv50@gmail.com
 
 BorderPulse is a mobile client for a public border wait-time API. The app does not have user accounts, does not ask you to sign in, and does not collect anything you type. This policy describes the limited technical data we process so we can keep the app working.
 
@@ -73,7 +73,7 @@ These are "sub-processors" acting on our behalf. No other third parties receive 
 
 Because there is no account, there is nothing to log into or delete server-side that identifies you. To stop all analytics and crash reporting from your device, uninstall the app.
 
-If you believe a specific anonymous ID is yours and want it deleted from our analytics, email `luis@borderpulse.app` with the ID (Settings → About in the app) and we will remove it within 30 days.
+If you believe a specific anonymous ID is yours and want it deleted from our analytics, email `lmbdv50@gmail.com` with the ID (Settings → About in the app) and we will remove it within 30 days.
 
 ## Children
 
@@ -89,4 +89,4 @@ If we materially change what we collect, we will update the "Effective date" abo
 
 ## Contact
 
-Questions: **luis@borderpulse.app**
+Questions: **lmbdv50@gmail.com**
