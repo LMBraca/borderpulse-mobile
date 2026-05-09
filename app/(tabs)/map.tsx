@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 18,
     color: colors.white,
   },
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   calloutName: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-SemiBold",
     fontSize: 13,
     color: colors.white,
     textAlign: "center",
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   calloutWait: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 20,
     fontVariant: ["tabular-nums"],
   },

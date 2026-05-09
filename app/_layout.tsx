@@ -4,11 +4,11 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import {
-  Outfit_400Regular,
-  Outfit_500Medium,
-  Outfit_600SemiBold,
-  Outfit_700Bold,
-} from "@expo-google-fonts/outfit";
+  SpaceGrotesk_400Regular,
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_600SemiBold,
+  SpaceGrotesk_700Bold,
+} from "@expo-google-fonts/space-grotesk";
 import {
   DMSans_400Regular,
   DMSans_500Medium,
@@ -17,7 +17,8 @@ import {
 } from "@expo-google-fonts/dm-sans";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
+import Mapbox from "@rnmapbox/maps";
 import { setApiBase } from "@/lib/shared";
 import { getSavedLocale } from "@/lib/storage";
 import { initObservability, wrapRootComponent } from "@/lib/observability";
@@ -26,6 +27,7 @@ import i18n from "@/lib/i18n";
 import { colors } from "@/theme/colors";
 
 SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 400, fade: true });
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,16 +48,22 @@ setApiBase(API_URL);
 
 initObservability();
 
+const mapboxToken = process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? "";
+if (mapboxToken) {
+  Mapbox.setAccessToken(mapboxToken);
+  Mapbox.setTelemetryEnabled(false);
+}
+
 function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Outfit: Outfit_400Regular,
-    "Outfit-Medium": Outfit_500Medium,
-    "Outfit-SemiBold": Outfit_600SemiBold,
-    "Outfit-Bold": Outfit_700Bold,
-    "DMSans-Regular": DMSans_400Regular,
-    "DMSans-Medium": DMSans_500Medium,
-    "DMSans-SemiBold": DMSans_600SemiBold,
-    "DMSans-Bold": DMSans_700Bold,
+    "SpaceGrotesk":          SpaceGrotesk_400Regular,
+    "SpaceGrotesk-Medium":   SpaceGrotesk_500Medium,
+    "SpaceGrotesk-SemiBold": SpaceGrotesk_600SemiBold,
+    "SpaceGrotesk-Bold":     SpaceGrotesk_700Bold,
+    "DMSans-Regular":        DMSans_400Regular,
+    "DMSans-Medium":         DMSans_500Medium,
+    "DMSans-SemiBold":       DMSans_600SemiBold,
+    "DMSans-Bold":           DMSans_700Bold,
   });
 
   useEffect(() => {
@@ -82,7 +90,16 @@ function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.navy[950] },
-            animation: "slide_from_right",
+            // iOS gets the platform-default push (slide-with-parallax + edge
+            // swipe back). Android gets a softer fade-through, which matches
+            // Material's "shared axis" feel and stays subtle on lower-end
+            // devices where slide_from_right can stutter.
+            animation: Platform.select({
+              ios: "default",
+              android: "fade_from_bottom",
+              default: "slide_from_right",
+            }),
+            gestureEnabled: true,
           }}
         />
         <StatusBar style="light" />

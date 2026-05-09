@@ -11,12 +11,15 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Heart } from "lucide-react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { BlurView } from "expo-blur";
 import { useCrossings } from "@/hooks/useApi";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePreferences } from "@/hooks/usePreferences";
 import CrossingCard from "@/components/CrossingCard";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import { colors } from "@/theme/colors";
+import { isIOS, hapticTap, androidRipple } from "@/theme/platform";
 
 export default function FavoritesScreen() {
   const { t } = useTranslation();
@@ -31,6 +34,7 @@ export default function FavoritesScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
   const handleRefresh = useCallback(async () => {
+    hapticTap("light");
     setRefreshing(true);
     await refetch();
     await refreshFavs();
@@ -44,11 +48,21 @@ export default function FavoritesScreen() {
     [toggle]
   );
 
+  const handleBrowse = () => {
+    hapticTap("selection");
+    router.push("/");
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
+        {isIOS && (
+          <BlurView tint="dark" intensity={60} style={StyleSheet.absoluteFill} />
+        )}
         <Text style={styles.title}>{t("favorites.title")}</Text>
-        <Text style={styles.subtitle}>{t("favorites.subtitle")}</Text>
+        <Text style={styles.subtitle}>
+          {favorites.length} {t("favorites.subtitle")}
+        </Text>
       </View>
 
       {isLoading && (
@@ -60,33 +74,57 @@ export default function FavoritesScreen() {
       )}
 
       {!isLoading && favorites.length === 0 && (
-        <View style={styles.emptyContainer}>
-          <View style={styles.emptyIcon}>
-            <Heart size={24} color={colors.slate[700]} strokeWidth={1.5} />
+        <Animated.View
+          entering={FadeInDown.duration(320).delay(80)}
+          style={styles.emptyContainer}
+        >
+          <View style={styles.emptyIconWrap}>
+            <Heart
+              size={36}
+              color={colors.text.veryMuted}
+              strokeWidth={1.4}
+            />
           </View>
           <Text style={styles.emptyTitle}>{t("favorites.empty")}</Text>
           <Text style={styles.emptyHint}>{t("favorites.emptyHint")}</Text>
-          <Pressable onPress={() => router.push("/")} style={styles.browseBtn}>
+          <Pressable
+            onPress={handleBrowse}
+            android_ripple={androidRipple()}
+            style={({ pressed }) => [
+              styles.browseBtn,
+              pressed && styles.browseBtnPressed,
+            ]}
+          >
             <Text style={styles.browseBtnText}>
               {t("favorites.browseCrossings")}
             </Text>
           </Pressable>
-        </View>
+        </Animated.View>
       )}
 
       {!isLoading && favorites.length > 0 && (
         <FlatList
           data={favorites}
-          renderItem={({ item }) => (
-            <CrossingCard
-              crossing={item}
-              isFavorite={isFavorite(item.id)}
-              preferredLane={preferredLane}
-              onFavToggle={handleFavToggle}
-            />
+          renderItem={({ item, index }) => (
+            <Animated.View
+              entering={FadeInDown.duration(280)
+                .delay(index < 6 ? index * 35 : 0)
+                .springify()
+                .damping(18)}
+            >
+              <CrossingCard
+                crossing={item}
+                isFavorite={isFavorite(item.id)}
+                preferredLane={preferredLane}
+                onFavToggle={handleFavToggle}
+              />
+            </Animated.View>
           )}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={[styles.listContent, { paddingBottom: 16 }]}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: 16 + (isIOS ? 84 : 16) },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -109,18 +147,23 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    backgroundColor: isIOS ? "rgba(6,14,26,0.55)" : "rgba(6,14,26,0.98)",
+    overflow: "hidden",
   },
   title: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 18,
-    color: colors.white,
+    color: colors.text.primary,
+    letterSpacing: -0.4,
   },
   subtitle: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
-    color: colors.slate[500],
+    fontSize: 11,
+    color: colors.text.muted,
     marginTop: 2,
   },
   skeletonContainer: {
@@ -129,46 +172,54 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
+    paddingTop: 12,
   },
   emptyContainer: {
     flex: 1,
     alignItems: "center",
     paddingTop: 80,
   },
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
-    borderWidth: 1,
-    borderColor: colors.border,
+  emptyIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: colors.borderFaint,
+    marginBottom: 18,
   },
   emptyTitle: {
-    fontFamily: "DMSans-Medium",
-    fontSize: 14,
-    color: colors.slate[400],
+    fontFamily: "SpaceGrotesk-SemiBold",
+    fontSize: 15,
+    color: colors.text.secondary,
+    marginBottom: 6,
   },
   emptyHint: {
     fontFamily: "DMSans-Regular",
     fontSize: 12,
-    color: colors.slate[600],
-    marginTop: 4,
+    color: colors.text.veryMuted,
     textAlign: "center",
-    maxWidth: 200,
+    maxWidth: 240,
+    lineHeight: 17,
   },
   browseBtn: {
-    marginTop: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    marginTop: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    overflow: "hidden",
+  },
+  browseBtnPressed: {
+    backgroundColor: "rgba(255,255,255,0.10)",
   },
   browseBtnText: {
     fontFamily: "DMSans-Medium",
     fontSize: 14,
-    color: colors.slate[300],
+    color: colors.text.secondary,
   },
 });

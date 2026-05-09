@@ -8,16 +8,10 @@ import {
   STATUS_COLORS,
   MX_STATE_ABBR,
 } from "@/lib/shared";
-import { CROSSING_VOLUMES, formatVolume } from "@/lib/shared";
-import {
-  Heart,
-  ChevronRight,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-} from "lucide-react-native";
+import { TrendingUp, TrendingDown, Heart } from "lucide-react-native";
 import { colors } from "@/theme/colors";
 import StatusDot from "@/components/ui/StatusDot";
+import { androidRipple, hapticTap, nativeShadow } from "@/theme/platform";
 
 interface CrossingCardProps {
   crossing: CrossingSummary;
@@ -27,9 +21,9 @@ interface CrossingCardProps {
 }
 
 const TREND_CONFIG = {
-  rising: { Icon: TrendingUp, color: colors.red[400] },
-  falling: { Icon: TrendingDown, color: colors.emerald[400] },
-  stable: { Icon: Minus, color: colors.slate[400] },
+  rising:  { Icon: TrendingUp,   color: colors.status.red },
+  falling: { Icon: TrendingDown, color: colors.status.green },
+  stable:  { Icon: null,         color: "" },
 } as const;
 
 function CrossingCard({
@@ -44,7 +38,6 @@ function CrossingCard({
   const activeLanes = crossing.lanes.filter(
     (l) => l.waitMinutes !== null || l.isClosed
   );
-  const hasData = activeLanes.length > 0;
 
   const preferred = activeLanes.find(
     (l) => l.laneType === preferredLane && !l.isClosed && l.waitMinutes !== null
@@ -69,8 +62,10 @@ function CrossingCard({
     ? getWaitStatus(headlineLane.waitMinutes, headlineLane.isClosed)
     : "unknown";
   const headlineColor = STATUS_COLORS[headlineStatus];
-  const volume = CROSSING_VOLUMES[crossing.name];
-  const trend = crossing.trend ? TREND_CONFIG[crossing.trend] : null;
+  const trend =
+    crossing.trend && crossing.trend !== "stable"
+      ? TREND_CONFIG[crossing.trend]
+      : null;
 
   const formatAgo = (dateStr: string | null) => {
     if (!dateStr) return t("common.noData");
@@ -82,16 +77,37 @@ function CrossingCard({
     return t("common.hoursAgo", { hrs });
   };
 
+  const handlePress = () => {
+    hapticTap("light");
+    router.navigate(`/crossing/${crossing.id}`);
+  };
+
+  const handleFav = () => {
+    hapticTap(fav ? "light" : "medium");
+    onFavToggle(crossing.id);
+  };
+
   return (
     <Pressable
-      onPress={() => router.navigate(`/crossing/${crossing.id}`)}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      onPress={handlePress}
+      android_ripple={androidRipple()}
+      style={({ pressed }) => [
+        styles.card,
+        nativeShadow(2),
+        pressed && styles.cardPressed,
+      ]}
     >
+      {/* Top row: name + trend + wait + fav */}
       <View style={styles.topRow}>
         <View style={styles.nameContainer}>
-          <Text style={styles.name} numberOfLines={1}>
-            {crossing.name}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={1}>
+              {crossing.name}
+            </Text>
+            {trend && trend.Icon && (
+              <trend.Icon size={11} color={trend.color} strokeWidth={2.5} />
+            )}
+          </View>
           <Text style={styles.location} numberOfLines={1}>
             {crossing.cityMx},{" "}
             {MX_STATE_ABBR[crossing.stateMx] ?? crossing.stateMx} →{" "}
@@ -100,72 +116,62 @@ function CrossingCard({
         </View>
 
         <View style={styles.rightInfo}>
-          {trend && (
-            <trend.Icon size={14} color={trend.color} strokeWidth={1.8} />
-          )}
-          {headlineLane && headlineLane.waitMinutes !== null && (
-            <Text style={[styles.headlineWait, { color: headlineColor }]}>
-              {headlineLane.waitMinutes} {t("common.min")}
-            </Text>
+          {/* Big wait number */}
+          {headlineLane && (
+            <View style={styles.waitNumRow}>
+              {headlineLane.isClosed ? (
+                <Text style={[styles.waitNumClosed, { color: headlineColor }]}>
+                  {t("common.closed")}
+                </Text>
+              ) : headlineLane.waitMinutes !== null ? (
+                <>
+                  <Text style={[styles.waitNum, { color: headlineColor }]}>
+                    {headlineLane.waitMinutes}
+                  </Text>
+                  <Text style={styles.waitSuffix}>m</Text>
+                </>
+              ) : (
+                <Text style={[styles.waitNum, { color: colors.text.veryMuted }]}>—</Text>
+              )}
+            </View>
           )}
           <Pressable
-            onPress={() => onFavToggle(crossing.id)}
-            hitSlop={8}
+            onPress={handleFav}
+            hitSlop={10}
+            android_ripple={androidRipple("rgba(255,255,255,0.08)", true)}
             style={styles.favButton}
           >
             <Heart
-              size={14}
-              color={fav ? colors.red[400] : colors.slate[600]}
-              fill={fav ? colors.red[400] : "none"}
-              strokeWidth={1.8}
+              size={16}
+              color={fav ? colors.status.red : colors.text.veryMuted}
+              fill={fav ? colors.status.red : "transparent"}
+              strokeWidth={fav ? 0 : 1.8}
             />
           </Pressable>
         </View>
       </View>
 
-      {volume && (
-        <Text style={styles.volume}>
-          {formatVolume(volume.daily)}
-          {t("common.perDay")}
-        </Text>
-      )}
-
+      {/* Lane row */}
       <View style={styles.laneSection}>
-        {hasData ? (
-          <View style={styles.laneRow}>
-            <View style={styles.laneList}>
-              {activeLanes.map((lane) => {
-                const status = getWaitStatus(lane.waitMinutes, lane.isClosed);
-                const laneColor = STATUS_COLORS[status];
-                const label = t(`lanes.short.${lane.laneType}`, {
-                  defaultValue: lane.laneTypeLabel,
-                });
-                return (
-                  <View key={lane.laneType} style={styles.laneItem}>
-                    <StatusDot status={status} />
-                    <Text style={styles.laneLabel}>{label}</Text>
-                    <Text style={[styles.laneWait, { color: laneColor }]}>
-                      {lane.isClosed
-                        ? t("common.closed")
-                        : `${lane.waitMinutes}m`}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-
-            <View style={styles.metaRow}>
-              <Text style={styles.ago}>{formatAgo(crossing.lastUpdated)}</Text>
-              <ChevronRight
-                size={12}
-                color={colors.slate[700]}
-                strokeWidth={1.5}
-              />
-            </View>
-          </View>
-        ) : (
-          <Text style={styles.noData}>{t("common.noData")}</Text>
-        )}
+        <View style={styles.laneList}>
+          {activeLanes.map((lane) => {
+            const status = getWaitStatus(lane.waitMinutes, lane.isClosed);
+            const laneColor = STATUS_COLORS[status];
+            const label = t(`lanes.short.${lane.laneType}`, {
+              defaultValue: lane.laneTypeLabel,
+            });
+            return (
+              <View key={lane.laneType} style={styles.laneItem}>
+                <StatusDot status={status} />
+                <Text style={styles.laneLabel}>{label}</Text>
+                <Text style={[styles.laneWait, { color: laneColor }]}>
+                  {lane.isClosed ? t("common.closed") : `${lane.waitMinutes}m`}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+        <Text style={styles.ago}>{formatAgo(crossing.lastUpdated)}</Text>
       </View>
     </Pressable>
   );
@@ -175,15 +181,17 @@ export default memo(CrossingCard);
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
+    borderRadius: 14,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    padding: 14,
-    marginBottom: 6,
+    borderColor: colors.border,
+    padding: 12,
+    paddingHorizontal: 14,
+    marginBottom: 8,
+    gap: 8,
   },
   cardPressed: {
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
+    backgroundColor: colors.cardHover,
   },
   topRow: {
     flexDirection: "row",
@@ -195,52 +203,66 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginBottom: 2,
+  },
   name: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-SemiBold",
     fontSize: 15,
-    color: colors.white,
+    color: colors.text.primary,
+    letterSpacing: -0.3,
+    flexShrink: 1,
   },
   location: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
-    color: colors.slate[500],
-    marginTop: 2,
+    fontSize: 11,
+    color: colors.text.muted,
   },
   rightInfo: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
+    flexShrink: 0,
   },
-  headlineWait: {
-    fontFamily: "Outfit-SemiBold",
-    fontSize: 14,
+  waitNumRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+  },
+  waitNum: {
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 22,
     fontVariant: ["tabular-nums"],
+    lineHeight: 26,
+  },
+  waitSuffix: {
+    fontFamily: "SpaceGrotesk-Medium",
+    fontSize: 11,
+    color: colors.text.veryMuted,
+    marginLeft: 1,
+  },
+  waitNumClosed: {
+    fontFamily: "SpaceGrotesk-SemiBold",
+    fontSize: 13,
   },
   favButton: {
-    padding: 4,
-    borderRadius: 8,
-  },
-  volume: {
-    fontFamily: "DMSans-Regular",
-    fontSize: 10,
-    color: colors.slate[600],
-    marginTop: 6,
+    padding: 2,
   },
   laneSection: {
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.06)",
-    marginTop: 10,
-    paddingTop: 10,
-  },
-  laneRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderTopColor: colors.borderFaint,
+    paddingTop: 8,
+    gap: 8,
   },
   laneList: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
+    gap: 8,
     flex: 1,
   },
   laneItem: {
@@ -251,31 +273,17 @@ const styles = StyleSheet.create({
   laneLabel: {
     fontFamily: "DMSans-Regular",
     fontSize: 11,
-    color: colors.slate[500],
+    color: colors.text.muted,
   },
   laneWait: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 11,
     fontVariant: ["tabular-nums"],
-  },
-  laneLanesOpen: {
-    fontFamily: "DMSans-Regular",
-    fontSize: 9,
-    color: colors.slate[600],
-  },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
   },
   ago: {
     fontFamily: "DMSans-Regular",
     fontSize: 10,
-    color: colors.slate[600],
-  },
-  noData: {
-    fontFamily: "DMSans-Regular",
-    fontSize: 11,
-    color: colors.slate[600],
+    color: colors.text.veryMuted,
+    flexShrink: 0,
   },
 });

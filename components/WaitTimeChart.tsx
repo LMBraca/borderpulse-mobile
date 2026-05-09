@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     minWidth: 120,
   },
   tooltipTitle: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-SemiBold",
     fontSize: 12,
     color: colors.white,
   },

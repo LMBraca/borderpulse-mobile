@@ -10,8 +10,9 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import * as Haptics from "expo-haptics";
 import { ArrowLeft, Heart } from "lucide-react-native";
+import { BlurView } from "expo-blur";
+import { androidRipple, hapticTap, isIOS } from "@/theme/platform";
 import {
   getWaitStatus,
   STATUS_COLORS,
@@ -59,12 +60,18 @@ export default function CrossingDetailScreen() {
   );
 
   const handleFav = useCallback(async () => {
+    hapticTap(fav ? "light" : "medium");
     await toggle(crossingId);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [crossingId, toggle]);
+  }, [crossingId, toggle, fav]);
+
+  const handleBack = useCallback(() => {
+    hapticTap("selection");
+    router.back();
+  }, [router]);
 
   const [refreshing, setRefreshing] = useState(false);
   const handleRefresh = useCallback(async () => {
+    hapticTap("light");
     setRefreshing(true);
     await refetch();
     setRefreshing(false);
@@ -74,7 +81,14 @@ export default function CrossingDetailScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.headerBar}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+          {isIOS && (
+            <BlurView tint="dark" intensity={60} style={StyleSheet.absoluteFill} />
+          )}
+          <Pressable
+            onPress={handleBack}
+            android_ripple={androidRipple(undefined, true)}
+            style={styles.backBtn}
+          >
             <ArrowLeft size={20} color={colors.slate[400]} />
           </Pressable>
         </View>
@@ -115,8 +129,16 @@ export default function CrossingDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.headerBar}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <ArrowLeft size={20} color={colors.slate[400]} />
+        {isIOS && (
+          <BlurView tint="dark" intensity={60} style={StyleSheet.absoluteFill} />
+        )}
+        <Pressable
+          onPress={handleBack}
+          android_ripple={androidRipple(undefined, true)}
+          hitSlop={6}
+          style={styles.backBtn}
+        >
+          <ArrowLeft size={20} color={colors.text.muted} />
         </Pressable>
         <View style={styles.headerInfo}>
           <Text style={styles.headerTitle} numberOfLines={1}>
@@ -128,11 +150,17 @@ export default function CrossingDetailScreen() {
             {crossing.cityUs}, {crossing.stateUs}
           </Text>
         </View>
-        <Pressable onPress={handleFav} style={styles.favBtn}>
+        <Pressable
+          onPress={handleFav}
+          android_ripple={androidRipple("rgba(255,255,255,0.08)", true)}
+          hitSlop={8}
+          style={styles.favBtn}
+        >
           <Heart
-            size={18}
-            color={fav ? colors.red[400] : colors.slate[600]}
-            fill={fav ? colors.red[400] : "none"}
+            size={20}
+            color={fav ? colors.status.red : colors.text.veryMuted}
+            fill={fav ? colors.status.red : "transparent"}
+            strokeWidth={fav ? 0 : 1.8}
           />
         </Pressable>
       </View>
@@ -270,10 +298,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-    backgroundColor: "rgba(6, 14, 26, 0.95)",
-    gap: 12,
+    backgroundColor: isIOS ? "rgba(6,14,26,0.6)" : "rgba(6,14,26,0.98)",
+    gap: 10,
+    overflow: "hidden",
   },
   backBtn: {
     padding: 6,
@@ -284,18 +313,18 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   headerTitle: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 16,
-    color: colors.white,
+    color: colors.text.primary,
+    letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
-    color: colors.slate[500],
+    fontSize: 11,
+    color: colors.text.muted,
   },
   favBtn: {
-    padding: 8,
-    borderRadius: 8,
+    padding: 4,
   },
   skeletonContainer: {
     padding: 16,
@@ -304,12 +333,12 @@ const styles = StyleSheet.create({
   notFoundText: {
     fontFamily: "DMSans-Regular",
     fontSize: 14,
-    color: colors.slate[500],
+    color: colors.text.muted,
   },
   goBackText: {
     fontFamily: "DMSans-Regular",
     fontSize: 14,
-    color: colors.slate[300],
+    color: colors.text.secondary,
     marginTop: 12,
   },
   laneTabsContainer: {},
@@ -317,113 +346,122 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderFaint,
   },
   laneTab: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: "transparent",
     flexShrink: 0,
   },
   laneTabActive: {
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderColor: "rgba(255,255,255,0.12)",
   },
   laneTabText: {
     fontFamily: "DMSans-Medium",
     fontSize: 12,
-    color: colors.slate[500],
+    color: colors.text.muted,
     flexShrink: 0,
   },
   laneTabTextActive: {
-    color: colors.white,
+    color: colors.text.primary,
   },
   laneTabWait: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 12,
     fontVariant: ["tabular-nums"],
   },
   laneTabClosed: {
     fontFamily: "DMSans-Regular",
     fontSize: 12,
-    color: colors.slate[600],
+    color: colors.text.veryMuted,
   },
   heroCard: {
     marginHorizontal: 16,
-    borderRadius: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
+    borderRadius: 18,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 16,
+    padding: 22,
+    paddingBottom: 18,
     marginBottom: 12,
+    marginTop: 12,
   },
   heroRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 16,
+    alignItems: "flex-end",
+    marginBottom: 20,
   },
   heroWaitContainer: {
     flexDirection: "row",
     alignItems: "baseline",
-    gap: 8,
+    gap: 12,
   },
   heroWait: {
-    fontFamily: "Outfit-Bold",
-    fontSize: 56,
-    lineHeight: 60,
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 76,
+    lineHeight: 76,
     fontVariant: ["tabular-nums"],
   },
   heroLabels: {
-    gap: 2,
+    gap: 4,
   },
   heroUnit: {
-    fontFamily: "DMSans-Regular",
-    fontSize: 14,
-    color: colors.slate[400],
+    fontFamily: "SpaceGrotesk",
+    fontSize: 18,
+    color: colors.text.muted,
   },
   heroLanesOpen: {
     fontFamily: "DMSans-Regular",
     fontSize: 11,
-    color: colors.slate[600],
+    color: colors.text.veryMuted,
   },
   sectionLabel: {
-    fontFamily: "DMSans-Medium",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 10,
-    color: colors.slate[600],
+    color: colors.text.veryMuted,
     textTransform: "uppercase",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
     marginBottom: 8,
   },
   infoGrid: {
     flexDirection: "row",
     paddingHorizontal: 16,
-    gap: 12,
+    gap: 10,
     marginBottom: 12,
   },
   infoCard: {
     flex: 1,
-    borderRadius: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
+    borderRadius: 14,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
+    padding: 14,
+    paddingHorizontal: 16,
   },
   infoLabel: {
-    fontFamily: "DMSans-Medium",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 10,
-    color: colors.slate[600],
+    color: colors.text.veryMuted,
     textTransform: "uppercase",
-    letterSpacing: 1,
+    letterSpacing: 0.8,
     marginBottom: 6,
   },
   trafficMapContainer: {
     marginHorizontal: 16,
     marginBottom: 16,
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 });

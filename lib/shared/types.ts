@@ -84,11 +84,11 @@ export function getWaitStatus(
 }
 
 export const STATUS_COLORS: Record<WaitStatus, string> = {
-  green: "#34D399",
-  yellow: "#FBBF24",
-  red: "#F87171",
+  green:   "#62c594",  // muted emerald
+  yellow:  "#d4a847",  // muted amber
+  red:     "#c96450",  // muted red
   unknown: "#475569",
-  closed: "#475569",
+  closed:  "#4B5563",
 };
 
 export interface TranslatableString {

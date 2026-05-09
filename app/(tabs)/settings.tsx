@@ -21,10 +21,12 @@ import {
   Coffee,
   Thermometer,
 } from "lucide-react-native";
+import { BlurView } from "expo-blur";
 import { BORDER_TIMEZONES, LANE_CODES } from "@/lib/shared";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useLocale } from "@/hooks/useLocale";
 import { colors } from "@/theme/colors";
+import { isIOS, hapticTap, androidRipple } from "@/theme/platform";
 import type { LaneCode } from "@/lib/shared";
 
 const FEEDBACK_URL = "https://border-pulse.vercel.app/api/feedback";
@@ -79,15 +81,19 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={[styles.container, { paddingTop: insets.top }]}
-      contentContainerStyle={{ paddingBottom: 16 }}
+      contentContainerStyle={{ paddingBottom: isIOS ? 100 : 24 }}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
+        {isIOS && (
+          <BlurView tint="dark" intensity={60} style={StyleSheet.absoluteFill} />
+        )}
         <Text style={styles.title}>{t("settings.title")}</Text>
       </View>
 
       <View style={styles.content}>
-        {/* Language */}
+        {/* Language + Timezone + Crossing type */}
+        <Text style={styles.groupLabel}>PREFERENCES</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Languages size={18} color={colors.slate[400]} />
@@ -100,10 +106,15 @@ export default function SettingsScreen() {
             {["en", "es"].map((lang) => (
               <Pressable
                 key={lang}
-                onPress={() => setLocale(lang)}
-                style={[
+                onPress={() => {
+                  hapticTap("selection");
+                  setLocale(lang);
+                }}
+                android_ripple={androidRipple()}
+                style={({ pressed }) => [
                   styles.optionButton,
                   locale === lang && styles.optionButtonActive,
+                  pressed && styles.optionButtonPressed,
                 ]}
               >
                 <Text
@@ -132,11 +143,16 @@ export default function SettingsScreen() {
             {BORDER_TIMEZONES.map((tz) => (
               <Pressable
                 key={tz.value}
-                onPress={() => setTimezone(tz.value)}
-                style={[
+                onPress={() => {
+                  hapticTap("selection");
+                  setTimezone(tz.value);
+                }}
+                android_ripple={androidRipple()}
+                style={({ pressed }) => [
                   styles.optionButton,
                   styles.optionButtonFull,
                   timezone === tz.value && styles.optionButtonActive,
+                  pressed && styles.optionButtonPressed,
                 ]}
               >
                 <Text
@@ -167,11 +183,16 @@ export default function SettingsScreen() {
             {LANE_CODES.map((code) => (
               <Pressable
                 key={code}
-                onPress={() => setPreferredLane(code as LaneCode)}
-                style={[
+                onPress={() => {
+                  hapticTap("selection");
+                  setPreferredLane(code as LaneCode);
+                }}
+                android_ripple={androidRipple()}
+                style={({ pressed }) => [
                   styles.optionButton,
                   styles.optionButtonFull,
                   preferredLane === code && styles.optionButtonActive,
+                  pressed && styles.optionButtonPressed,
                 ]}
               >
                 <Text
@@ -188,6 +209,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Temperature unit */}
+        <Text style={styles.groupLabel}>DISPLAY</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Thermometer size={18} color={colors.slate[400]} />
@@ -204,10 +226,15 @@ export default function SettingsScreen() {
             {(["fahrenheit", "celsius"] as const).map((unit) => (
               <Pressable
                 key={unit}
-                onPress={() => setTemperatureUnit(unit)}
-                style={[
+                onPress={() => {
+                  hapticTap("selection");
+                  setTemperatureUnit(unit);
+                }}
+                android_ripple={androidRipple()}
+                style={({ pressed }) => [
                   styles.optionButton,
                   temperatureUnit === unit && styles.optionButtonActive,
+                  pressed && styles.optionButtonPressed,
                 ]}
               >
                 <Text
@@ -224,6 +251,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Feedback */}
+        <Text style={styles.groupLabel}>FEEDBACK</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <MessageCircle size={18} color={colors.slate[400]} />
@@ -237,10 +265,15 @@ export default function SettingsScreen() {
             {(["bug", "feature", "other"] as FeedbackType[]).map((type) => (
               <Pressable
                 key={type}
-                onPress={() => setFbType(type)}
-                style={[
+                onPress={() => {
+                  hapticTap("selection");
+                  setFbType(type);
+                }}
+                android_ripple={androidRipple()}
+                style={({ pressed }) => [
                   styles.optionButton,
                   fbType === type && styles.optionButtonActive,
+                  pressed && styles.optionButtonPressed,
                 ]}
               >
                 <Text
@@ -296,18 +329,23 @@ export default function SettingsScreen() {
               )}
             </View>
             <Pressable
-              onPress={handleFeedbackSubmit}
+              onPress={() => {
+                hapticTap("medium");
+                handleFeedbackSubmit();
+              }}
               disabled={
                 fbStatus === "sending" ||
                 fbStatus === "success" ||
                 !fbMessage.trim()
               }
-              style={[
+              android_ripple={androidRipple()}
+              style={({ pressed }) => [
                 styles.submitBtn,
                 (fbStatus === "sending" ||
                   fbStatus === "success" ||
                   !fbMessage.trim()) &&
                   styles.submitBtnDisabled,
+                pressed && styles.submitBtnPressed,
               ]}
             >
               <Text style={styles.submitBtnText}>
@@ -320,6 +358,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* About */}
+        <Text style={styles.groupLabel}>ABOUT</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Info size={18} color={colors.slate[400]} />
@@ -331,19 +370,25 @@ export default function SettingsScreen() {
           </Text>
           <View style={styles.linksRow}>
             <Pressable
-              onPress={() =>
-                Linking.openURL("https://github.com/LMBraca/BorderPulse")
-              }
-              style={styles.linkBtn}
+              onPress={() => {
+                hapticTap("light");
+                Linking.openURL("https://github.com/LMBraca/BorderPulse");
+              }}
+              android_ripple={androidRipple(undefined, true)}
+              hitSlop={6}
+              style={({ pressed }) => [styles.linkBtn, pressed && styles.linkBtnPressed]}
             >
               <Github size={14} color={colors.slate[500]} />
               <Text style={styles.linkText}>GitHub</Text>
             </Pressable>
             <Pressable
-              onPress={() =>
-                Linking.openURL("https://buymeacoffee.com/lmbraca")
-              }
-              style={styles.linkBtn}
+              onPress={() => {
+                hapticTap("light");
+                Linking.openURL("https://buymeacoffee.com/lmbraca");
+              }}
+              android_ripple={androidRipple(undefined, true)}
+              hitSlop={6}
+              style={({ pressed }) => [styles.linkBtn, pressed && styles.linkBtnPressed]}
             >
               <Coffee size={14} color={colors.slate[500]} />
               <Text style={styles.linkText}>Buy me a coffee</Text>
@@ -362,51 +407,76 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    backgroundColor: isIOS ? "rgba(6,14,26,0.55)" : "rgba(6,14,26,0.98)",
+    overflow: "hidden",
   },
   title: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 18,
-    color: colors.white,
+    color: colors.text.primary,
+    letterSpacing: -0.4,
   },
   content: {
     paddingHorizontal: 16,
-    gap: 12,
+    paddingTop: 16,
+    paddingBottom: 110,
+    gap: 20,
+  },
+  groupLabel: {
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 10,
+    color: colors.text.veryMuted,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    marginBottom: 8,
+    paddingLeft: 2,
   },
   card: {
-    borderRadius: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
+    borderRadius: 16,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 16,
+    overflow: "hidden",
   },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 12,
+    padding: 16,
+    paddingBottom: 12,
   },
   cardHeaderText: {
     flex: 1,
   },
   cardTitle: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-SemiBold",
     fontSize: 14,
-    color: colors.white,
+    color: colors.text.primary,
   },
   cardDesc: {
     fontFamily: "DMSans-Regular",
     fontSize: 12,
-    color: colors.slate[600],
+    color: colors.text.veryMuted,
     marginTop: 2,
+  },
+  cardBody: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
   },
   optionRow: {
     flexDirection: "row",
     gap: 6,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
   },
   optionCol: {
     gap: 4,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
   },
   optionButton: {
     paddingHorizontal: 12,
@@ -414,21 +484,25 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "transparent",
+    overflow: "hidden",
   },
   optionButtonFull: {
     width: "100%",
   },
   optionButtonActive: {
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderColor: "rgba(255,255,255,0.12)",
+  },
+  optionButtonPressed: {
+    backgroundColor: "rgba(255,255,255,0.10)",
   },
   optionText: {
     fontFamily: "DMSans-Medium",
     fontSize: 12,
-    color: colors.slate[500],
+    color: colors.text.muted,
   },
   optionTextActive: {
-    color: colors.white,
+    color: colors.text.primary,
   },
   honeypot: {
     position: "absolute",
@@ -440,25 +514,29 @@ const styles = StyleSheet.create({
   feedbackTypeRow: {
     flexDirection: "row",
     gap: 6,
+    paddingHorizontal: 16,
     marginBottom: 12,
   },
   feedbackInput: {
     fontFamily: "DMSans-Regular",
-    fontSize: 14,
-    color: colors.white,
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    fontSize: 13,
+    color: colors.text.primary,
+    backgroundColor: "rgba(255,255,255,0.04)",
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 8,
     padding: 12,
     minHeight: 100,
     textAlignVertical: "top",
+    marginHorizontal: 16,
   },
   feedbackFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
   },
   successRow: {
     flexDirection: "row",
@@ -468,49 +546,65 @@ const styles = StyleSheet.create({
   successText: {
     fontFamily: "DMSans-Regular",
     fontSize: 12,
-    color: colors.emerald[400],
+    color: colors.status.green,
   },
   errorText: {
     fontFamily: "DMSans-Regular",
     fontSize: 12,
-    color: colors.red[400],
+    color: colors.status.red,
   },
   submitBtn: {
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: "rgba(59, 130, 246, 0.2)",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    overflow: "hidden",
   },
   submitBtnDisabled: {
     opacity: 0.4,
   },
+  submitBtnPressed: {
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
   submitBtnText: {
     fontFamily: "DMSans-Medium",
     fontSize: 12,
-    color: colors.blue[400],
+    color: colors.text.secondary,
   },
   aboutText: {
     fontFamily: "DMSans-Regular",
     fontSize: 14,
-    color: colors.slate[500],
+    color: colors.text.muted,
     lineHeight: 20,
+    paddingHorizontal: 16,
   },
   linksRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: 16,
     marginTop: 16,
     paddingTop: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.borderFaint,
+    justifyContent: "center",
   },
   linkBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  linkBtnPressed: {
+    backgroundColor: "rgba(255,255,255,0.06)",
   },
   linkText: {
     fontFamily: "DMSans-Regular",
     fontSize: 12,
-    color: colors.slate[500],
+    color: colors.text.veryMuted,
   },
 });

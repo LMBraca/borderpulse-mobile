@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   rate: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 16,
     color: colors.white,
     lineHeight: 22,

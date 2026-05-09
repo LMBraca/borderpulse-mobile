@@ -9,9 +9,9 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.borderpulse.app",
-      "buildNumber": "1",
+      "buildNumber": "23",
       "backgroundColor": "#060E1A",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -49,6 +49,12 @@
           "url": "https://sentry.io/",
           "project": "borderpulse-mobile",
           "organization": "luis-bracamontes"
+        }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsImpl": "mapbox"
         }
       ]
     ],

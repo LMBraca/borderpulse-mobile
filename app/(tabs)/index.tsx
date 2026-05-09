@@ -11,21 +11,51 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { Search, X, RefreshCw, AlertTriangle } from "lucide-react-native";
+import { Search, X, RefreshCw, AlertTriangle, Compass } from "lucide-react-native";
+import Animated, {
+  useSharedValue, withRepeat, withSequence, withTiming, useAnimatedStyle,
+  FadeInDown,
+} from "react-native-reanimated";
+import { BlurView } from "expo-blur";
 import { type CrossingSummary } from "@/lib/shared";
 import { useCrossings } from "@/hooks/useApi";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePreferences } from "@/hooks/usePreferences";
 import CrossingCard from "@/components/CrossingCard";
-import FreshnessIndicator from "@/components/FreshnessIndicator";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import { colors } from "@/theme/colors";
+import { isIOS, hapticTap, androidRipple } from "@/theme/platform";
+import { useEffect } from "react";
 
 const STATE_ORDER = ["CA", "AZ", "NM", "TX"];
 
 interface Section {
   title: string;
   data: CrossingSummary[];
+}
+
+function LiveDot() {
+  const opacity = useSharedValue(1);
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withSequence(
+        withTiming(0.35, { duration: 1000 }),
+        withTiming(1, { duration: 1000 })
+      ),
+      -1
+    );
+  }, []);
+  const animStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 2 }}>
+      <Animated.View
+        style={[{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.status.green }, animStyle]}
+      />
+      <Text style={{ fontFamily: "SpaceGrotesk-Bold", fontSize: 10, color: colors.status.green, letterSpacing: 0.5 }}>
+        LIVE
+      </Text>
+    </View>
+  );
 }
 
 export default function HomeScreen() {
@@ -151,28 +181,39 @@ export default function HomeScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
   const handleRefresh = useCallback(async () => {
+    hapticTap("light");
     setRefreshing(true);
     await refetch();
     await refreshFavs();
     setRefreshing(false);
   }, [refetch, refreshFavs]);
 
+  const handleManualRefresh = useCallback(() => {
+    hapticTap("selection");
+    refetch();
+  }, [refetch]);
+
   const renderItem = useCallback(
-    ({ item }: { item: (typeof flatData)[0] }) => {
+    ({ item, index }: { item: (typeof flatData)[0]; index: number }) => {
       if (item.type === "header") {
         return (
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionHeaderText}>{item.title}</Text>
+            <Text style={styles.sectionHeaderText}>{item.title.toUpperCase()}</Text>
           </View>
         );
       }
+      // Stagger only the first viewport's worth — beyond that, snap into place
+      // so scrolling fast doesn't queue dozens of pending animations.
+      const delay = index < 8 ? index * 30 : 0;
       return (
-        <CrossingCard
-          crossing={item.crossing}
-          isFavorite={isFavorite(item.crossing.id)}
-          preferredLane={preferredLane}
-          onFavToggle={handleFavToggle}
-        />
+        <Animated.View entering={FadeInDown.duration(280).delay(delay).springify().damping(18)}>
+          <CrossingCard
+            crossing={item.crossing}
+            isFavorite={isFavorite(item.crossing.id)}
+            preferredLane={preferredLane}
+            onFavToggle={handleFavToggle}
+          />
+        </Animated.View>
       );
     },
     [isFavorite, preferredLane, handleFavToggle]
@@ -190,35 +231,38 @@ export default function HomeScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
+        {isIOS && (
+          <BlurView tint="dark" intensity={60} style={StyleSheet.absoluteFill} />
+        )}
         <View style={styles.headerTop}>
           <View>
+            <LiveDot />
             <Text style={styles.title}>{t("common.appName")}</Text>
-            <FreshnessIndicator lastUpdated={lastFetch} />
           </View>
-          <Pressable onPress={() => refetch()} style={styles.refreshBtn}>
-            <RefreshCw size={13} color={colors.slate[500]} strokeWidth={1.5} />
+          <Pressable
+            onPress={handleManualRefresh}
+            android_ripple={androidRipple()}
+            style={({ pressed }) => [styles.refreshBtn, pressed && styles.refreshBtnPressed]}
+          >
+            <RefreshCw size={12} color={colors.text.muted} strokeWidth={1.5} />
             <Text style={styles.refreshText}>{t("common.refresh")}</Text>
           </Pressable>
         </View>
 
         <View style={styles.searchContainer}>
-          <Search
-            size={15}
-            color={colors.slate[600]}
-            style={styles.searchIcon}
-          />
+          <Search size={14} color={colors.text.veryMuted} style={styles.searchIcon} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder={t("home.searchPlaceholder")}
-            placeholderTextColor={colors.slate[600]}
+            placeholderTextColor={colors.text.veryMuted}
             style={styles.searchInput}
             autoCorrect={false}
             autoCapitalize="none"
           />
           {search.length > 0 && (
             <Pressable onPress={() => setSearch("")} style={styles.clearBtn}>
-              <X size={13} color={colors.slate[600]} />
+              <X size={13} color={colors.text.veryMuted} />
             </Pressable>
           )}
         </View>
@@ -227,7 +271,7 @@ export default function HomeScreen() {
       {/* CBP staleness warning */}
       {isCbpStale && (
         <View style={styles.staleBanner}>
-          <AlertTriangle size={14} color={colors.amber[400]} />
+          <AlertTriangle size={14} color={colors.status.yellow} />
           <Text style={styles.staleText}>
             {dataAge !== null
               ? t("common.cbpStale", { time: formatStaleTime(dataAge) })
@@ -259,7 +303,10 @@ export default function HomeScreen() {
           data={flatData}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
-          contentContainerStyle={[styles.listContent, { paddingBottom: 16 }]}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: 16 + (isIOS ? 84 : 16) },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -273,6 +320,7 @@ export default function HomeScreen() {
           ListEmptyComponent={
             search ? (
               <View style={styles.emptyContainer}>
+                <Compass size={36} color={colors.text.veryMuted} strokeWidth={1.4} />
                 <Text style={styles.emptyText}>
                   {t("home.noResults", { query: search })}
                 </Text>
@@ -293,9 +341,10 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 16,
     paddingBottom: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
-    backgroundColor: "rgba(6, 14, 26, 0.95)",
+    backgroundColor: isIOS ? "rgba(6,14,26,0.55)" : "rgba(6,14,26,0.98)",
+    overflow: "hidden",
   },
   headerTop: {
     flexDirection: "row",
@@ -305,26 +354,36 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   title: {
-    fontFamily: "Outfit-Bold",
-    fontSize: 18,
-    color: colors.white,
-    letterSpacing: -0.3,
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 20,
+    color: colors.text.primary,
+    letterSpacing: -0.5,
   },
   refreshBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    overflow: "hidden",
+  },
+  refreshBtnPressed: {
+    backgroundColor: "rgba(255,255,255,0.10)",
   },
   refreshText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
-    color: colors.slate[500],
+    fontSize: 11,
+    color: colors.text.muted,
   },
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "rgba(255, 255, 255, 0.04)",
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 12,
@@ -335,8 +394,8 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontFamily: "DMSans-Regular",
-    fontSize: 14,
-    color: colors.white,
+    fontSize: 13,
+    color: colors.text.secondary,
     paddingVertical: 10,
   },
   clearBtn: {
@@ -348,18 +407,18 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
+    paddingBottom: 16,
   },
   sectionHeader: {
-    paddingHorizontal: 4,
-    paddingTop: 20,
+    paddingHorizontal: 2,
+    paddingTop: 18,
     paddingBottom: 8,
   },
   sectionHeaderText: {
-    fontFamily: "Outfit-SemiBold",
-    fontSize: 11,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    color: colors.slate[500],
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 10,
+    letterSpacing: 1.2,
+    color: colors.text.veryMuted,
   },
   errorContainer: {
     flex: 1,
@@ -370,28 +429,33 @@ const styles = StyleSheet.create({
   errorText: {
     fontFamily: "DMSans-Regular",
     fontSize: 14,
-    color: colors.slate[500],
+    color: colors.text.muted,
   },
   retryBtn: {
     marginTop: 12,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.05)",
   },
   retryText: {
     fontFamily: "DMSans-Medium",
     fontSize: 14,
-    color: colors.slate[300],
+    color: colors.text.secondary,
   },
   emptyContainer: {
     paddingTop: 64,
     alignItems: "center",
+    gap: 14,
   },
   emptyText: {
     fontFamily: "DMSans-Regular",
     fontSize: 14,
-    color: colors.slate[600],
+    color: colors.text.veryMuted,
+    textAlign: "center",
+    paddingHorizontal: 32,
   },
   staleBanner: {
     flexDirection: "row",
@@ -399,14 +463,14 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "rgba(251, 191, 36, 0.1)",
+    backgroundColor: "rgba(212, 168, 71, 0.1)",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(251, 191, 36, 0.2)",
+    borderBottomColor: "rgba(212, 168, 71, 0.2)",
   },
   staleText: {
     fontFamily: "DMSans-Regular",
     fontSize: 12,
-    color: "rgba(251, 191, 36, 0.9)",
+    color: "rgba(212, 168, 71, 0.9)",
     flex: 1,
   },
 });

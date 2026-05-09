@@ -21,29 +21,39 @@ export default function WeatherWidget({
   const { t } = useTranslation();
   const { temperatureUnit } = usePreferences();
   const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&temperature_unit=${temperatureUnit}`;
 
     fetch(url)
       .then((r) => r.json())
       .then((data) => {
-        if (!cancelled && data.current) {
-          setWeather({
-            temperature: Math.round(data.current.temperature_2m),
-            weatherCode: data.current.weather_code,
-          });
+        if (!cancelled) {
+          if (data.current) {
+            setWeather({
+              temperature: Math.round(data.current.temperature_2m),
+              weatherCode: data.current.weather_code,
+            });
+          } else {
+            setFailed(true);
+          }
         }
       })
       .catch(() => {
-        // Open-Meteo unavailable — widget stays hidden
+        if (!cancelled) setFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
   }, [latitude, longitude, temperatureUnit]);
+
+  if (failed) {
+    return <Text style={styles.desc}>{t("common.na")}</Text>;
+  }
 
   if (!weather) return null;
 
@@ -65,7 +75,7 @@ export default function WeatherWidget({
 
 const styles = StyleSheet.create({
   temp: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 18,
     color: colors.white,
     lineHeight: 22,

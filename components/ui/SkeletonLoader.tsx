@@ -1,5 +1,13 @@
-import { useEffect, useRef } from "react";
-import { Animated, StyleSheet } from "react-native";
+import { useEffect } from "react";
+import { StyleSheet, View, type DimensionValue } from "react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  Easing,
+  interpolate,
+} from "react-native-reanimated";
 import { colors } from "@/theme/colors";
 
 interface SkeletonLoaderProps {
@@ -8,49 +16,64 @@ interface SkeletonLoaderProps {
   borderRadius?: number;
 }
 
+/**
+ * Reanimated-driven shimmer. We pulse a horizontal highlight band across the
+ * surface — feels closer to the platform-native loading affordance than a flat
+ * opacity blink. Stays on the UI thread so it doesn't stutter while data
+ * fetches resolve.
+ */
 export default function SkeletonLoader({
   width,
   height,
   borderRadius = 12,
 }: SkeletonLoaderProps) {
-  const opacity = useRef(new Animated.Value(0.3)).current;
+  const progress = useSharedValue(0);
 
   useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 0.7,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0.3,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
+    progress.value = withRepeat(
+      withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      false
     );
-    animation.start();
-    return () => animation.stop();
-  }, [opacity]);
+  }, [progress]);
+
+  const shimmerStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: interpolate(progress.value, [0, 1], [-200, 320]),
+      },
+    ],
+    opacity: interpolate(progress.value, [0, 0.5, 1], [0, 0.18, 0]),
+  }));
+
+  const w: DimensionValue = width ?? "100%";
 
   return (
-    <Animated.View
+    <View
       style={[
         styles.skeleton,
         {
-          opacity,
-          width: width ?? ("100%" as `${number}%`),
+          width: w,
           height,
           borderRadius,
         },
       ]}
-    />
+    >
+      <Animated.View style={[styles.shimmer, shimmerStyle]} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   skeleton: {
     backgroundColor: colors.navy[800],
+    overflow: "hidden",
+  },
+  shimmer: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 160,
+    backgroundColor: colors.text.primary,
   },
 });

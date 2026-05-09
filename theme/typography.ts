@@ -1,10 +1,10 @@
 import { StyleSheet } from "react-native";
 
 export const fonts = {
-  display: "Outfit",
-  displayBold: "Outfit-Bold",
-  displaySemiBold: "Outfit-SemiBold",
-  displayMedium: "Outfit-Medium",
+  display: "SpaceGrotesk",
+  displayBold: "SpaceGrotesk-Bold",
+  displaySemiBold: "SpaceGrotesk-SemiBold",
+  displayMedium: "SpaceGrotesk-Medium",
   body: "DMSans-Regular",
   bodyMedium: "DMSans-Medium",
   bodySemiBold: "DMSans-SemiBold",
@@ -13,23 +13,24 @@ export const fonts = {
 
 export const typography = StyleSheet.create({
   h1: {
-    fontFamily: "Outfit-Bold",
+    fontFamily: "SpaceGrotesk-Bold",
     fontSize: 18,
     lineHeight: 22,
-    color: "#FFFFFF",
-    letterSpacing: -0.3,
+    color: "#F1F5F9",
+    letterSpacing: -0.4,
   },
   h2: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-SemiBold",
     fontSize: 15,
     lineHeight: 20,
-    color: "#FFFFFF",
+    color: "#F1F5F9",
+    letterSpacing: -0.3,
   },
   h3: {
-    fontFamily: "Outfit-SemiBold",
+    fontFamily: "SpaceGrotesk-SemiBold",
     fontSize: 14,
     lineHeight: 18,
-    color: "#FFFFFF",
+    color: "#F1F5F9",
   },
   body: {
     fontFamily: "DMSans-Regular",
@@ -41,7 +42,7 @@ export const typography = StyleSheet.create({
     fontFamily: "DMSans-Regular",
     fontSize: 12,
     lineHeight: 16,
-    color: "#64748B",
+    color: "#475569",
   },
   caption: {
     fontFamily: "DMSans-Medium",
@@ -50,24 +51,24 @@ export const typography = StyleSheet.create({
     color: "#475569",
   },
   tabLabel: {
-    fontFamily: "Outfit-Medium",
+    fontFamily: "SpaceGrotesk-Medium",
     fontSize: 10,
   },
   sectionHeader: {
-    fontFamily: "Outfit-SemiBold",
-    fontSize: 11,
-    letterSpacing: 1.5,
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 10,
+    letterSpacing: 1.2,
     textTransform: "uppercase",
-    color: "#64748B",
+    color: "#334155",
   },
   waitTimeLarge: {
-    fontFamily: "Outfit-Bold",
-    fontSize: 56,
-    lineHeight: 60,
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 76,
+    lineHeight: 76,
   },
   waitTimeSmall: {
-    fontFamily: "Outfit-SemiBold",
-    fontSize: 14,
+    fontFamily: "SpaceGrotesk-Bold",
+    fontSize: 22,
     fontVariant: ["tabular-nums"],
   },
 });

@@ -10,7 +10,10 @@ export const spacing = {
 
 export const borderRadius = {
   sm: 8,
-  md: 12,
+  md: 10,
+  card: 14,
+  cardLg: 18,
   lg: 16,
   xl: 20,
+  pill: 22,
 } as const;
