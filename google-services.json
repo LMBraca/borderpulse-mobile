@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "666178229755",
+    "project_id": "borderpulse-d41c9",
+    "storage_bucket": "borderpulse-d41c9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:666178229755:android:c69205d2b520729fbb675e",
+        "android_client_info": {
+          "package_name": "com.borderpulse.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7_JQMkrz-obBrqKQ5BwaT8-N6gLNw8i0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
