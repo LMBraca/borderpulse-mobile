@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
@@ -25,6 +25,8 @@ import { initObservability, wrapRootComponent } from "@/lib/observability";
 import "@/lib/i18n";
 import i18n from "@/lib/i18n";
 import { colors } from "@/theme/colors";
+import * as Notifications from "expo-notifications";
+import { setUpNotifications } from "@/lib/push";
 
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 400, fade: true });
@@ -54,6 +56,30 @@ if (mapboxToken) {
   Mapbox.setTelemetryEnabled(false);
 }
 
+/** Tapping a wait alert opens its crossing (also when the tap launched the app). */
+function useAlertTapNavigation(ready: boolean) {
+  useEffect(() => {
+    if (!ready || Platform.OS === "web") return;
+    let mounted = true;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const id = Number(response?.notification.request.content.data?.crossingId);
+      if (mounted && id > 0) router.push(`/crossing/${id}`);
+    };
+    setUpNotifications(i18n.t("alerts.channelName")).catch(() => undefined);
+    Notifications.getLastNotificationResponseAsync()
+      .then((r) => {
+        open(r);
+        if (r) Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+      })
+      .catch(() => undefined);
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => {
+      mounted = false;
+      sub.remove();
+    };
+  }, [ready]);
+}
+
 function RootLayout() {
   const [fontsLoaded] = useFonts({
     "SpaceGrotesk":          SpaceGrotesk_400Regular,
@@ -65,6 +91,8 @@ function RootLayout() {
     "DMSans-SemiBold":       DMSans_600SemiBold,
     "DMSans-Bold":           DMSans_700Bold,
   });
+
+  useAlertTapNavigation(fontsLoaded);
 
   useEffect(() => {
     if (fontsLoaded) {

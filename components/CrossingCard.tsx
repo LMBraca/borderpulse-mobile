@@ -18,6 +18,8 @@ interface CrossingCardProps {
   isFavorite: boolean;
   preferredLane: string;
   onFavToggle: (id: number) => void;
+  /** Already formatted, e.g. "12 mi"; shown when sorting by distance */
+  distance?: string;
 }
 
 const TREND_CONFIG = {
@@ -31,6 +33,7 @@ function CrossingCard({
   isFavorite: fav,
   preferredLane,
   onFavToggle,
+  distance,
 }: CrossingCardProps) {
   const router = useRouter();
   const { t } = useTranslation();
@@ -107,11 +110,15 @@ function CrossingCard({
             {trend && trend.Icon && (
               <trend.Icon size={11} color={trend.color} strokeWidth={2.5} />
             )}
+            {crossing.openNow === false && (
+              <Text style={styles.closedBadge}>{t("common.closedNow")}</Text>
+            )}
           </View>
           <Text style={styles.location} numberOfLines={1}>
             {crossing.cityMx},{" "}
             {MX_STATE_ABBR[crossing.stateMx] ?? crossing.stateMx} →{" "}
             {crossing.cityUs}, {crossing.stateUs}
+            {distance ? <Text style={styles.distance}> · {distance}</Text> : null}
           </Text>
         </View>
 
@@ -220,6 +227,23 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans-Regular",
     fontSize: 11,
     color: colors.text.muted,
+  },
+  distance: {
+    fontFamily: "DMSans-Medium",
+    color: colors.text.secondary,
+  },
+  closedBadge: {
+    fontFamily: "DMSans-Bold",
+    fontSize: 9.5,
+    color: colors.text.muted,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 6,
+    overflow: "hidden",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+    flexShrink: 0,
   },
   rightInfo: {
     flexDirection: "row",

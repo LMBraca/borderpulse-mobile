@@ -11,17 +11,21 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { Search, X, RefreshCw, AlertTriangle, Compass } from "lucide-react-native";
+import { Search, X, RefreshCw, AlertTriangle, Compass, LocateFixed, LayoutGrid, Rows3 } from "lucide-react-native";
 import Animated, {
   useSharedValue, withRepeat, withSequence, withTiming, useAnimatedStyle,
   FadeInDown,
 } from "react-native-reanimated";
 import { BlurView } from "expo-blur";
-import { type CrossingSummary } from "@/lib/shared";
+import { type CrossingSummary, areasWestToEast, sortByDistance, formatDistance } from "@/lib/shared";
 import { useCrossings } from "@/hooks/useApi";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePreferences } from "@/hooks/usePreferences";
+import { useNearMe } from "@/hooks/useNearMe";
 import CrossingCard from "@/components/CrossingCard";
+import AreaChips from "@/components/AreaChips";
+import CrossingRow, { CrossingRowHeader } from "@/components/CrossingRow";
+import { getHomeView, setHomeView, type HomeView } from "@/lib/storage";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import { colors } from "@/theme/colors";
 import { isIOS, hapticTap, androidRipple } from "@/theme/platform";
@@ -32,6 +36,7 @@ const STATE_ORDER = ["CA", "AZ", "NM", "TX"];
 interface Section {
   title: string;
   data: CrossingSummary[];
+  distances?: string[]; // parallel to data, when sorted by distance
 }
 
 function LiveDot() {
@@ -59,9 +64,23 @@ function LiveDot() {
 }
 
 export default function HomeScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  const nearMe = useNearMe();
   const [search, setSearch] = useState("");
+  const [area, setArea] = useState<string | null>(null);
+  const [view, setView] = useState<HomeView>("cards");
+  useEffect(() => {
+    getHomeView().then(setView);
+  }, []);
+  const toggleView = useCallback(() => {
+    hapticTap("selection");
+    setView((v) => {
+      const next: HomeView = v === "cards" ? "compact" : "cards";
+      setHomeView(next);
+      return next;
+    });
+  }, []);
 
   const {
     data: crossings,
@@ -111,10 +130,13 @@ export default function HomeScreen() {
     return t("common.minsAgo", { mins: Math.floor(age / 60000) });
   };
 
+  const areas = useMemo(() => areasWestToEast(crossings ?? []), [crossings]);
+
   const sections = useMemo(() => {
     if (!crossings) return [];
 
     const filtered = crossings.filter((c) => {
+      if (area && c.area !== area) return false;
       if (!search) return true;
       const q = search.toLowerCase();
       return (
@@ -124,6 +146,16 @@ export default function HomeScreen() {
         c.stateUs.toLowerCase().includes(q)
       );
     });
+
+    if (nearMe.here) {
+      const sorted = sortByDistance(filtered, nearMe.here);
+      if (sorted.length === 0) return [];
+      return [{
+        title: t("home.nearest"),
+        data: sorted.map((s) => s.item),
+        distances: sorted.map((s) => formatDistance(s.km, i18n.language)),
+      }];
+    }
 
     const favorites = filtered.filter((c) => favIds.includes(c.id));
     const others = filtered.filter((c) => !favIds.includes(c.id));
@@ -156,18 +188,18 @@ export default function HomeScreen() {
     }
 
     return result;
-  }, [crossings, search, favIds, t]);
+  }, [crossings, search, area, favIds, t, nearMe.here, i18n.language]);
 
   const flatData = useMemo(() => {
     const items: (
       | { type: "header"; title: string }
-      | { type: "card"; crossing: CrossingSummary }
+      | { type: "card"; crossing: CrossingSummary; distance?: string }
     )[] = [];
     for (const section of sections) {
       items.push({ type: "header", title: section.title });
-      for (const crossing of section.data) {
-        items.push({ type: "card", crossing });
-      }
+      section.data.forEach((crossing, i) => {
+        items.push({ type: "card", crossing, distance: section.distances?.[i] });
+      });
     }
     return items;
   }, [sections]);
@@ -202,6 +234,9 @@ export default function HomeScreen() {
           </View>
         );
       }
+      if (view === "compact") {
+        return <CrossingRow crossing={item.crossing} distance={item.distance} />;
+      }
       // Stagger only the first viewport's worth — beyond that, snap into place
       // so scrolling fast doesn't queue dozens of pending animations.
       const delay = index < 8 ? index * 30 : 0;
@@ -212,11 +247,12 @@ export default function HomeScreen() {
             isFavorite={isFavorite(item.crossing.id)}
             preferredLane={preferredLane}
             onFavToggle={handleFavToggle}
+            distance={item.distance}
           />
         </Animated.View>
       );
     },
-    [isFavorite, preferredLane, handleFavToggle]
+    [isFavorite, preferredLane, handleFavToggle, view]
   );
 
   const keyExtractor = useCallback(
@@ -239,6 +275,40 @@ export default function HomeScreen() {
             <LiveDot />
             <Text style={styles.title}>{t("common.appName")}</Text>
           </View>
+          <View style={styles.headerButtons}>
+          <Pressable
+            onPress={toggleView}
+            accessibilityRole="button"
+            accessibilityLabel={view === "cards" ? t("home.viewCompact") : t("home.viewCards")}
+            testID="toggle-view"
+            android_ripple={androidRipple()}
+            style={({ pressed }) => [styles.refreshBtn, pressed && styles.refreshBtnPressed]}
+          >
+            {view === "cards" ? (
+              <Rows3 size={13} color={colors.text.muted} strokeWidth={1.8} />
+            ) : (
+              <LayoutGrid size={13} color={colors.text.muted} strokeWidth={1.8} />
+            )}
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              hapticTap("selection");
+              nearMe.toggle();
+            }}
+            disabled={nearMe.locating}
+            accessibilityRole="button"
+            accessibilityState={{ selected: !!nearMe.here }}
+            testID="near-me"
+            android_ripple={androidRipple()}
+            style={({ pressed }) => [
+              styles.refreshBtn,
+              nearMe.here && styles.nearBtnActive,
+              (pressed || nearMe.locating) && styles.refreshBtnPressed,
+            ]}
+          >
+            <LocateFixed size={12} color={nearMe.here ? "#93C5FD" : colors.text.muted} strokeWidth={1.8} />
+            <Text style={[styles.refreshText, nearMe.here && { color: "#93C5FD" }]}>{t("home.nearMe")}</Text>
+          </Pressable>
           <Pressable
             onPress={handleManualRefresh}
             android_ripple={androidRipple()}
@@ -247,6 +317,7 @@ export default function HomeScreen() {
             <RefreshCw size={12} color={colors.text.muted} strokeWidth={1.5} />
             <Text style={styles.refreshText}>{t("common.refresh")}</Text>
           </Pressable>
+          </View>
         </View>
 
         <View style={styles.searchContainer}>
@@ -266,7 +337,19 @@ export default function HomeScreen() {
             </Pressable>
           )}
         </View>
+
+        <AreaChips areas={areas} selected={area} onSelect={setArea} />
       </View>
+
+      {(nearMe.locating || nearMe.error) && (
+        <Text style={styles.locStatus}>
+          {nearMe.locating
+            ? t("home.locating")
+            : nearMe.error === "denied"
+              ? t("home.locationDenied")
+              : t("home.locationUnavailable")}
+        </Text>
+      )}
 
       {/* CBP staleness warning */}
       {isCbpStale && (
@@ -317,6 +400,7 @@ export default function HomeScreen() {
             />
           }
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={view === "compact" && flatData.length > 0 ? CrossingRowHeader : null}
           ListEmptyComponent={
             search ? (
               <View style={styles.emptyContainer}>
@@ -370,6 +454,21 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: "rgba(255,255,255,0.05)",
     overflow: "hidden",
+  },
+  headerButtons: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  nearBtnActive: {
+    backgroundColor: "rgba(96,165,250,0.14)",
+    borderColor: "rgba(96,165,250,0.35)",
+  },
+  locStatus: {
+    fontFamily: "DMSans-Regular",
+    fontSize: 12,
+    color: "#64748B",
+    paddingHorizontal: 16,
+    paddingTop: 10,
   },
   refreshBtnPressed: {
     backgroundColor: "rgba(255,255,255,0.10)",

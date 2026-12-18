@@ -6,6 +6,7 @@ const TIMEZONE_KEY = "borderpulse_timezone";
 const EXCHANGE_CACHE_KEY = "bp_exchange_rate";
 const LOCALE_KEY = "borderpulse_locale";
 const TEMP_UNIT_KEY = "borderpulse_temp_unit";
+const HOME_VIEW_KEY = "borderpulse_home_view";
 
 export type TemperatureUnit = "fahrenheit" | "celsius";
 
@@ -121,4 +122,19 @@ export async function getTemperatureUnit(): Promise<TemperatureUnit> {
 
 export async function setTemperatureUnit(unit: TemperatureUnit): Promise<void> {
   await AsyncStorage.setItem(TEMP_UNIT_KEY, unit);
+}
+
+// Home list layout
+export type HomeView = "cards" | "compact";
+
+export async function getHomeView(): Promise<HomeView> {
+  try {
+    return (await AsyncStorage.getItem(HOME_VIEW_KEY)) === "compact" ? "compact" : "cards";
+  } catch {
+    return "cards";
+  }
+}
+
+export async function setHomeView(view: HomeView): Promise<void> {
+  await AsyncStorage.setItem(HOME_VIEW_KEY, view);
 }

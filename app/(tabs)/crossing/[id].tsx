@@ -6,11 +6,12 @@ import {
   Pressable,
   StyleSheet,
   RefreshControl,
+  Linking,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Heart } from "lucide-react-native";
+import { ArrowLeft, Heart, Video, ExternalLink } from "lucide-react-native";
 import { BlurView } from "expo-blur";
 import { androidRipple, hapticTap, isIOS } from "@/theme/platform";
 import {
@@ -18,6 +19,7 @@ import {
   STATUS_COLORS,
   MX_STATE_ABBR,
   LANE_CODES,
+  formatHours,
   type LaneCode,
 } from "@/lib/shared";
 import { useCrossing, usePredictions } from "@/hooks/useApi";
@@ -27,6 +29,9 @@ import FreshnessIndicator from "@/components/FreshnessIndicator";
 import WeatherWidget from "@/components/WeatherWidget";
 import ExchangeRate from "@/components/ExchangeRate";
 import WaitTimeChart from "@/components/WaitTimeChart";
+import WeeklyPattern from "@/components/WeeklyPattern";
+import LaneComparisonCard from "@/components/LaneComparisonCard";
+import AlertCard from "@/components/AlertCard";
 import TrafficMapView from "@/components/TrafficMapView";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import { colors } from "@/theme/colors";
@@ -44,7 +49,7 @@ export default function CrossingDetailScreen() {
   const crossingId = Number(id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [selectedLane, setSelectedLane] = useState<LaneTab>("standard_vehicle");
   const { timezone } = usePreferences();
@@ -216,6 +221,53 @@ export default function CrossingDetailScreen() {
           })}
         </ScrollView>
 
+        {/* Posted hours + open now */}
+        {crossing.hours ? (
+          <View style={styles.hoursRow}>
+            <Text style={styles.hoursLabel}>{t("crossing.hours")}:</Text>
+            <Text style={styles.hoursValue}>{formatHours(crossing.hours, i18n.language)}</Text>
+            {crossing.openNow != null && (
+              <Text
+                style={[
+                  styles.hoursOpen,
+                  { color: crossing.openNow ? colors.status.green : colors.text.muted },
+                ]}
+              >
+                · {crossing.openNow ? t("common.openNow") : t("common.closedNow")}
+              </Text>
+            )}
+          </View>
+        ) : null}
+
+        {crossing.notice ? (
+          <View style={styles.noticeBox}>
+            <Text style={styles.noticeText}>
+              <Text style={styles.noticeLabel}>{t("crossing.cbpNotice")}: </Text>
+              {crossing.notice}
+            </Text>
+          </View>
+        ) : null}
+
+        {crossing.cameras && crossing.cameras.length > 0 ? (
+          <View style={styles.cameraRow} testID="cameras">
+            {crossing.cameras.map((c) => (
+              <Pressable
+                key={c.url}
+                accessibilityRole="link"
+                onPress={() => {
+                  hapticTap("light");
+                  Linking.openURL(c.url);
+                }}
+                style={({ pressed }) => [styles.cameraLink, pressed && { opacity: 0.7 }]}
+              >
+                <Video size={13} color="#93C5FD" />
+                <Text style={styles.cameraText}>{i18n.language.startsWith("es") ? c.nameEs : c.nameEn}</Text>
+                <ExternalLink size={11} color="#93C5FD" />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         {/* Hero wait time */}
         <View style={styles.heroCard}>
           <View style={styles.heroRow}>
@@ -256,6 +308,22 @@ export default function CrossingDetailScreen() {
             timezone={timezone ?? "America/Tijuana"}
           />
         </View>
+
+        <WeeklyPattern
+          crossingId={crossingId}
+          lane={selectedLane}
+          laneLabel={t(`lanes.full.${selectedLane}`)}
+          timezone={crossing.timezone}
+        />
+
+        <AlertCard
+          crossingId={crossingId}
+          lane={selectedLane}
+          laneLabel={t(`lanes.full.${selectedLane}`)}
+          currentWait={primaryLane && !primaryLane.isClosed ? primaryLane.waitMinutes : null}
+        />
+
+        <LaneComparisonCard crossingId={crossingId} lanes={crossing.lanes} />
 
         {/* Weather + Exchange rate */}
         <View style={styles.infoGrid}>
@@ -383,6 +451,69 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans-Regular",
     fontSize: 12,
     color: colors.text.veryMuted,
+  },
+  cameraRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingHorizontal: 16,
+    marginTop: 10,
+  },
+  cameraLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(96,165,250,0.2)",
+    backgroundColor: "rgba(96,165,250,0.08)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  cameraText: {
+    fontFamily: "DMSans-Regular",
+    fontSize: 12,
+    color: "#93C5FD",
+  },
+  hoursRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+    paddingHorizontal: 16,
+    marginTop: 12,
+  },
+  hoursLabel: {
+    fontFamily: "DMSans-Regular",
+    fontSize: 12,
+    color: colors.text.veryMuted,
+  },
+  hoursValue: {
+    fontFamily: "DMSans-Medium",
+    fontSize: 12,
+    color: colors.text.secondary,
+  },
+  hoursOpen: {
+    fontFamily: "DMSans-Bold",
+    fontSize: 11,
+  },
+  noticeBox: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "rgba(212, 168, 71, 0.25)",
+    backgroundColor: "rgba(212, 168, 71, 0.08)",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  noticeText: {
+    fontFamily: "DMSans-Regular",
+    fontSize: 12,
+    color: "rgba(212, 168, 71, 0.95)",
+  },
+  noticeLabel: {
+    fontFamily: "DMSans-Bold",
   },
   heroCard: {
     marginHorizontal: 16,

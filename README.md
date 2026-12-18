@@ -1,11 +1,13 @@
-# BorderPulse
+# CronoBorder
+
+> Formerly BorderPulse. The bundle ID (`com.borderpulse.app`), Expo slug and EAS project, URL scheme, storage keys and API host keep the old name on purpose, so this ships as an update to the existing store listing and users keep their saved crossings.
 
 Real-time US–Mexico border crossing wait times with hourly forecasts, built as a cross-platform mobile app.
 
-Drivers approaching the border have to guess which crossing will be fastest. Official CBP data is published but scattered and not predictive. BorderPulse ingests that data, fits hourly forecasts per lane type, and surfaces the result as a native-feeling app — wait times on a map, a trend chart that blends recent observations with a forecast, and a best-time-to-cross suggestion.
+Drivers approaching the border have to guess which crossing will be fastest. Official CBP data is published but scattered and not predictive. CronoBorder ingests that data, fits hourly forecasts per lane type, and surfaces the result as a native-feeling app — wait times on a map, a trend chart that blends recent observations with a forecast, and a best-time-to-cross suggestion.
 
 <p align="center">
-  <img src="assets/images/icon.png" width="120" alt="BorderPulse icon" />
+  <img src="assets/images/logo.png" width="120" alt="CronoBorder logo" />
 </p>
 
 ## Highlights

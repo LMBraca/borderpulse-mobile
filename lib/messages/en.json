@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "BorderPulse",
+    "appName": "CronoBorder",
     "tagline": "Live border wait times",
     "refresh": "Refresh",
     "retry": "Retry",
@@ -17,7 +17,9 @@
     "cbpStale": "CBP data may be outdated — last update {{time}}",
     "cbpNoData": "CBP data is currently unavailable",
     "daysAgo": "{{days}}d {{hrs}}h ago",
-    "minValue": "{{mins}} min"
+    "minValue": "{{mins}} min",
+    "openNow": "Open now",
+    "closedNow": "Closed now"
   },
   "nav": {
     "home": "Home",
@@ -38,7 +40,15 @@
       "AZ": "Arizona",
       "NM": "New Mexico",
       "TX": "Texas"
-    }
+    },
+    "allAreas": "All areas",
+    "nearMe": "Near me",
+    "nearest": "Nearest to you",
+    "locating": "Finding your location…",
+    "locationDenied": "Location permission was denied. Allow it in Settings to sort by distance.",
+    "locationUnavailable": "Couldn't get your location.",
+    "viewCards": "Cards",
+    "viewCompact": "Compact list"
   },
   "crossing": {
     "notFound": "Crossing not found",
@@ -46,7 +56,9 @@
     "weather": "Weather",
     "lanesOpen": "{{count}} lanes open",
     "lanesOfMax": "{{open}}/{{max}} lanes open",
-    "trafficMap": "Live Traffic"
+    "trafficMap": "Live Traffic",
+    "hours": "Hours",
+    "cbpNotice": "CBP notice"
   },
   "lanes": {
     "standard_vehicle": "Standard",
@@ -172,7 +184,87 @@
     "aboutText2": "Predictions based on historical day-of-week and hour-of-day patterns. They improve as data accumulates."
   },
   "metadata": {
-    "title": "BorderPulse — Live Border Wait Times",
+    "title": "CronoBorder — Live Border Wait Times",
     "description": "Real-time US-Mexico border crossing wait times, predictions, and best-time suggestions."
+  },
+  "areas": {
+    "san-diego-tijuana": "San Diego – Tijuana",
+    "calexico-mexicali": "Calexico – Mexicali",
+    "yuma-san-luis": "Yuma – San Luis",
+    "lukeville-sonoyta": "Lukeville – Sonoyta",
+    "nogales": "Nogales",
+    "douglas-agua-prieta": "Douglas – Agua Prieta",
+    "columbus-palomas": "Columbus – Palomas",
+    "el-paso-juarez": "El Paso – Juárez",
+    "presidio-ojinaga": "Presidio – Ojinaga",
+    "del-rio-acuna": "Del Rio – Acuña",
+    "eagle-pass-piedras-negras": "Eagle Pass – Piedras Negras",
+    "laredo-nuevo-laredo": "Laredo – Nuevo Laredo",
+    "mcallen-reynosa": "McAllen – Reynosa",
+    "rio-grande-city-roma": "Rio Grande City – Roma",
+    "brownsville-matamoros": "Brownsville – Matamoros"
+  },
+  "weekly": {
+    "title": "Typical week",
+    "subtitle": "Median {{lane}} wait by hour over the last {{weeks}} weeks, in local time. A past pattern, not a forecast.",
+    "lightest": "Lightest hour, 6 AM – 10 PM",
+    "notEnough": "Not enough history yet for this lane. The grid fills in after about a week of data.",
+    "shorter": "Shorter",
+    "longer": "Longer",
+    "noData": "No data",
+    "minutes": "min",
+    "cell": "{{day}} {{hour}}: about {{mins}} min",
+    "cellNoData": "{{day}} {{hour}}: not enough data",
+    "tapHint": "Tap a square for its typical wait",
+    "today": "Today",
+    "gridLabel": "Typical wait by weekday and hour",
+    "days": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    }
+  },
+  "laneCompare": {
+    "title": "Fast lanes vs. regular lanes",
+    "pair": "{{fast}} vs. {{base}}",
+    "saves": "Typically saves {{mins}} min",
+    "noSaving": "Typically no faster",
+    "slower": "Slower than {{base}} {{pct}}% of the time",
+    "neverSlower": "Not slower than {{base}} once in {{days}} days",
+    "nowFaster": "Right now: {{mins}} min faster",
+    "nowSlower": "Right now: {{mins}} min slower than {{base}}",
+    "nowSame": "Right now: about the same",
+    "footnote": "Compared at the same moments over the last {{days}} days."
+  },
+  "alerts": {
+    "title": "Wait alert",
+    "prompt": "Notify me when {{lane}} is at or under",
+    "minutes": "{{n}} min",
+    "repeat": "Repeat",
+    "repeatOn": "Every time it drops, for 30 days",
+    "repeatOff": "Once, within the next 24 hours",
+    "alreadyUnder": "It's {{wait}} min right now, so you'll get a notification at the next update.",
+    "set": "Set alert",
+    "update": "Update alert",
+    "saving": "Saving…",
+    "saved": "Alert set. We'll send you a notification.",
+    "active": "On: {{lane}} at or under {{n}} min",
+    "activeOnce": "once",
+    "activeRepeat": "repeats",
+    "remove": "Remove",
+    "denied": "Notifications are off for CronoBorder. Turn them on in Settings, then try again.",
+    "openSettings": "Open Settings",
+    "unsupported": "Wait alerts need the app on a physical phone.",
+    "error": "Couldn't save the alert. Check your connection and try again.",
+    "limit": "You already have {{max}} alerts. Remove one first.",
+    "settingsGroup": "Alerts",
+    "settingsTitle": "Wait alerts",
+    "settingsDesc": "Alerts set on this phone",
+    "none": "No alerts yet. Open a crossing and set one under Wait alert.",
+    "channelName": "Wait alerts"
   }
 }

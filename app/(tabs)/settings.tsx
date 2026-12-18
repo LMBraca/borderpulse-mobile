@@ -26,10 +26,11 @@ import { BORDER_TIMEZONES, LANE_CODES } from "@/lib/shared";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useLocale } from "@/hooks/useLocale";
 import { colors } from "@/theme/colors";
+import MyAlertsList from "@/components/MyAlertsList";
 import { isIOS, hapticTap, androidRipple } from "@/theme/platform";
 import type { LaneCode } from "@/lib/shared";
 
-const FEEDBACK_URL = "https://border-pulse.vercel.app/api/feedback";
+const FEEDBACK_URL = "https://cronoborder.com/api/feedback";
 
 type FeedbackType = "bug" | "feature" | "other";
 
@@ -249,6 +250,10 @@ export default function SettingsScreen() {
             ))}
           </View>
         </View>
+
+        {/* Wait alerts */}
+        <Text style={styles.groupLabel}>{t("alerts.settingsGroup")}</Text>
+        <MyAlertsList />
 
         {/* Feedback */}
         <Text style={styles.groupLabel}>FEEDBACK</Text>

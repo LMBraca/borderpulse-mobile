@@ -4,10 +4,14 @@ import {
   getCrossing,
   getMapMarkers,
   getPredictions,
+  getHistory,
+  getLaneComparison,
   type CrossingSummary,
   type CrossingDetail,
   type CrossingMapMarker,
   type PredictionResponse,
+  type HistoryResponse,
+  type LaneComparisonResponse,
 } from "@/lib/shared";
 
 export function useCrossings() {
@@ -35,6 +39,24 @@ export function useMapMarkers() {
     queryFn: getMapMarkers,
     refetchInterval: 60000,
     staleTime: 30000,
+  });
+}
+
+export function useHistory(crossingId: number, laneType: string) {
+  return useQuery<HistoryResponse>({
+    queryKey: ["history", crossingId, laneType],
+    queryFn: () => getHistory(crossingId, laneType),
+    enabled: crossingId > 0,
+    staleTime: 60 * 60_000, // medians over weeks barely move within an hour
+  });
+}
+
+export function useLaneComparison(crossingId: number) {
+  return useQuery<LaneComparisonResponse>({
+    queryKey: ["laneComparison", crossingId],
+    queryFn: () => getLaneComparison(crossingId),
+    enabled: crossingId > 0,
+    staleTime: 60 * 60_000,
   });
 }
 

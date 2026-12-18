@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "BorderPulse",
+    "name": "CronoBorder",
     "slug": "borderpulse",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -55,6 +55,20 @@
         "@rnmapbox/maps",
         {
           "RNMapboxMapsImpl": "mapbox"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "CronoBorder uses your location to sort border crossings by distance. It is never stored or shared.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#3B82F6",
+          "defaultChannel": "default"
         }
       ]
     ],
