@@ -29,27 +29,29 @@ function LaneComparisonCard({ crossingId, lanes }: Props) {
         const last = i === data.pairs.length - 1;
         return (
           <View key={p.fastLane} style={[styles.pair, !last && styles.pairDivider]}>
-            <Text style={styles.pairTitle}>{t("laneCompare.pair", { fast, base })}</Text>
+            <View style={styles.headRow}>
+              <Text style={styles.pairTitle}>{t("laneCompare.pair", { fast, base })}</Text>
+              {/* The live difference is the most useful number, so it gets the badge */}
+              {now !== null && (
+                <View style={[styles.badge, now > 0 ? styles.badgeFaster : now < 0 ? styles.badgeSlower : styles.badgeSame]}>
+                  {now < 0 && <AlertTriangle size={12} color={colors.status.yellow} />}
+                  <Text style={[styles.badgeText, { color: now > 0 ? colors.status.green : now < 0 ? colors.status.yellow : colors.slate[300] }]}>
+                    {now > 0
+                      ? t("laneCompare.nowFaster", { mins: now })
+                      : now < 0
+                        ? t("laneCompare.nowSlower", { mins: -now, base })
+                        : t("laneCompare.nowSame")}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text style={styles.line}>
               {saved > 0 ? t("laneCompare.saves", { mins: saved }) : t("laneCompare.noSaving")}
-            </Text>
-            <Text style={styles.line}>
+              {" · "}
               {p.slowerShare > 0
                 ? t("laneCompare.slower", { base, pct: formatShare(p.slowerShare) })
                 : t("laneCompare.neverSlower", { base, days: data.days })}
             </Text>
-            {now !== null && (
-              <View style={styles.nowRow}>
-                {now < 0 && <AlertTriangle size={12} color={colors.status.yellow} />}
-                <Text style={[styles.now, now < 0 && styles.nowFlip]}>
-                  {now > 0
-                    ? t("laneCompare.nowFaster", { mins: now })
-                    : now < 0
-                      ? t("laneCompare.nowSlower", { mins: -now, base })
-                      : t("laneCompare.nowSame")}
-                </Text>
-              </View>
-            )}
           </View>
         );
       })}
@@ -73,7 +75,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.veryMuted,
     textTransform: "uppercase",
     letterSpacing: 0.8,
@@ -81,15 +83,18 @@ const styles = StyleSheet.create({
   },
   pair: { paddingBottom: 12, marginBottom: 12 },
   pairDivider: { borderBottomWidth: 1, borderBottomColor: colors.borderFaint },
+  headRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 4 },
   pairTitle: {
+    flex: 1,
     fontFamily: "DMSans-Bold",
-    fontSize: 13,
+    fontSize: 14,
     color: colors.text.primary,
-    marginBottom: 3,
   },
-  line: { fontFamily: "DMSans-Regular", fontSize: 12, color: colors.text.secondary },
-  nowRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-  now: { fontFamily: "DMSans-Regular", fontSize: 12, color: "#64748B" },
-  nowFlip: { fontFamily: "DMSans-Bold", color: colors.status.yellow },
-  footnote: { fontFamily: "DMSans-Regular", fontSize: 10, color: colors.text.veryMuted, marginTop: -4 },
+  badge: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, flexShrink: 1 },
+  badgeFaster: { backgroundColor: "rgba(98,197,148,0.12)" },
+  badgeSlower: { backgroundColor: "rgba(212,168,71,0.12)" },
+  badgeSame: { backgroundColor: "rgba(255,255,255,0.06)" },
+  badgeText: { fontFamily: "DMSans-SemiBold", fontSize: 13 },
+  line: { fontFamily: "DMSans-Regular", fontSize: 13, color: colors.text.secondary },
+  footnote: { fontFamily: "DMSans-Regular", fontSize: 11, color: colors.text.veryMuted, marginTop: -4 },
 });

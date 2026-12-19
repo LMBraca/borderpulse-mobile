@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   },
   desc: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.slate[500],
     marginTop: 2,
   },

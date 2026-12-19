@@ -61,7 +61,7 @@ export default function FavoritesScreen() {
         )}
         <Text style={styles.title}>{t("favorites.title")}</Text>
         <Text style={styles.subtitle}>
-          {favorites.length} {t("favorites.subtitle")}
+          {t("favorites.subtitle", { count: favorites.length })}
         </Text>
       </View>
 
@@ -123,7 +123,7 @@ export default function FavoritesScreen() {
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: 16 + (isIOS ? 84 : 16) },
+            { paddingBottom: 16 + (isIOS ? 92 : 16) },
           ]}
           refreshControl={
             <RefreshControl
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.muted,
     marginTop: 2,
   },
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   },
   emptyHint: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.veryMuted,
     textAlign: "center",
     maxWidth: 240,

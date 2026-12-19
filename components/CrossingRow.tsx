@@ -14,10 +14,29 @@ interface Props {
   distance?: string;
 }
 
+/** "Laredo – World Trade Bridge" -> place "Laredo", title "World Trade Bridge"; names without a place stay whole. */
+function splitName(name: string): { place: string | null; title: string } {
+  const m = name.match(/^(.+?)\s[–-]\s(.+)$/);
+  return m ? { place: m[1], title: m[2] } : { place: null, title: name };
+}
+
 /** One line per crossing: name, then Std / SENTRI / Ped waits in fixed columns. */
 function CrossingRow({ crossing, distance }: Props) {
   const router = useRouter();
   const { t } = useTranslation();
+  const { place, title } = splitName(crossing.name);
+  // Commercial-only bridges have nothing in the three columns; show their truck wait on the second line instead
+  const reportsInColumns = COMPACT_LANES.some((code) =>
+    crossing.lanes.some((l) => l.laneType === code && (l.waitMinutes !== null || l.isClosed))
+  );
+  const comm = crossing.lanes.find((l) => l.laneType === "commercial" && !l.isClosed && l.waitMinutes !== null);
+  const sub = [
+    place,
+    distance,
+    crossing.openNow === false ? t("common.closedNow") : null,
+    !reportsInColumns && comm ? `${t("lanes.short.commercial")} ${comm.waitMinutes}m` : null,
+    !reportsInColumns && !comm ? t("common.noReportsShort") : null,
+  ].filter(Boolean).join(" · ");
 
   return (
     <Pressable
@@ -30,12 +49,12 @@ function CrossingRow({ crossing, distance }: Props) {
       testID={`row-${crossing.id}`}
     >
       <View style={styles.nameCol}>
-        <Text style={styles.name} numberOfLines={1}>
-          {crossing.name}
+        <Text style={styles.name} numberOfLines={2}>
+          {title}
         </Text>
-        {(distance || crossing.openNow === false) && (
+        {sub !== "" && (
           <Text style={styles.sub} numberOfLines={1}>
-            {[distance, crossing.openNow === false ? t("common.closedNow") : null].filter(Boolean).join(" · ")}
+            {sub}
           </Text>
         )}
       </View>
@@ -63,11 +82,11 @@ function CrossingRow({ crossing, distance }: Props) {
 }
 
 /** Column labels shown above the compact list. */
-export function CrossingRowHeader() {
+export function CrossingRowHeader({ label }: { label?: string }) {
   const { t } = useTranslation();
   return (
     <View style={[styles.row, styles.header]}>
-      <Text style={[styles.nameCol, styles.headerText]}>{t("home.allCrossings")}</Text>
+      <Text style={[styles.nameCol, styles.headerText, styles.headerName]} numberOfLines={1}>{label ?? t("home.allCrossings")}</Text>
       {COMPACT_LANES.map((code) => (
         <Text key={code} style={[styles.valueCol, styles.headerText]}>
           {t(`lanes.short.${code}`)}
@@ -85,7 +104,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 9,
+    paddingVertical: 10,
     paddingHorizontal: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderFaint,
@@ -96,19 +115,20 @@ const styles = StyleSheet.create({
   header: { paddingVertical: 7, backgroundColor: "transparent" },
   headerText: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0.6,
     color: colors.text.veryMuted,
     textTransform: "uppercase",
     textAlign: "right",
   },
   nameCol: { flex: 1, minWidth: 0, textAlign: "left" },
+  headerName: { textAlign: "left" },
   name: { fontFamily: "SpaceGrotesk-SemiBold", fontSize: 13, color: colors.text.primary },
-  sub: { fontFamily: "DMSans-Regular", fontSize: 10, color: colors.text.secondary, marginTop: 1 },
+  sub: { fontFamily: "DMSans-Regular", fontSize: 12, color: colors.text.muted, marginTop: 2 },
   valueCol: { width: COL, textAlign: "right" },
   valueColRow: { width: COL, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  value: { fontFamily: "SpaceGrotesk-Bold", fontSize: 12, color: colors.slate[300], fontVariant: ["tabular-nums"] },
-  closed: { fontFamily: "DMSans-Regular", fontSize: 11, color: colors.text.muted },
-  empty: { fontFamily: "DMSans-Regular", fontSize: 12, color: colors.text.veryMuted },
+  value: { fontFamily: "SpaceGrotesk-Bold", fontSize: 13, color: colors.slate[300], fontVariant: ["tabular-nums"] },
+  closed: { fontFamily: "DMSans-Regular", fontSize: 12, color: colors.text.muted },
+  empty: { fontFamily: "DMSans-Regular", fontSize: 13, color: colors.text.veryMuted },
 });

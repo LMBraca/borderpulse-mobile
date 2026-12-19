@@ -100,7 +100,7 @@ export const STATUS_COLORS: Record<WaitStatus, string> = {
   green:   "#62c594",  // muted emerald
   yellow:  "#d4a847",  // muted amber
   red:     "#c96450",  // muted red
-  unknown: "#475569",
+  unknown: "#7B8BA3",
   closed:  "#4B5563",
 };
 

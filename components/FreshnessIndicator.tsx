@@ -35,7 +35,7 @@ export default function FreshnessIndicator({
 const styles = StyleSheet.create({
   text: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.slate[500],
   },
   stale: {

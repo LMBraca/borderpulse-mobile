@@ -14,7 +14,7 @@ async function fetchFromFrankfurter(): Promise<{
   const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
   const res = await fetch(
-    `https://api.frankfurter.app/${fmt(weekAgo)}..${fmt(today)}?from=USD&to=MXN`
+    `https://api.frankfurter.dev/v1/${fmt(weekAgo)}..${fmt(today)}?from=USD&to=MXN`
   );
   if (!res.ok) return null;
   const data = await res.json();
@@ -98,7 +98,7 @@ export default function ExchangeRate() {
 
   return (
     <View>
-      <Text style={styles.label}>{t("exchange.label")}</Text>
+      <Text style={styles.label}>{t("exchange.title")}</Text>
       {loading ? (
         <ActivityIndicator
           size="small"
@@ -107,16 +107,14 @@ export default function ExchangeRate() {
         />
       ) : rate !== null ? (
         <>
-          <Text style={styles.rate}>$1 = ${rate.toFixed(2)} MXN</Text>
-          {change !== null && (
-            <Text
-              style={[
-                styles.change,
-                { color: isUp ? colors.emerald[400] : colors.red[400] },
-              ]}
-            >
-              {isUp ? "+" : ""}
-              {change.toFixed(2)} {t("exchange.today")}
+          {/* "19.91 MXN per 1 US dollar": a rate, not a price; the change is neutral since up is good for some and bad for others */}
+          <Text style={styles.rate}>
+            {rate.toFixed(2)} <Text style={styles.unit}>MXN</Text>
+          </Text>
+          <Text style={styles.per}>{t("exchange.perUsd")}</Text>
+          {change !== null && Math.abs(change) >= 0.005 && (
+            <Text style={[styles.change, { color: colors.text.secondary }]}>
+              {isUp ? "▲" : "▼"} {Math.abs(change).toFixed(2)} {t("exchange.today")}
             </Text>
           )}
         </>
@@ -128,9 +126,11 @@ export default function ExchangeRate() {
 }
 
 const styles = StyleSheet.create({
+  unit: { fontFamily: "DMSans-Medium", fontSize: 13, color: colors.text.secondary },
+  per: { fontFamily: "DMSans-Regular", fontSize: 12, color: colors.text.muted, marginTop: 1 },
   label: {
     fontFamily: "DMSans-Medium",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.slate[600],
     textTransform: "uppercase",
     letterSpacing: 1,
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   },
   change: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 2,
   },
   unavailable: {

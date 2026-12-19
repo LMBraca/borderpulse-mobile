@@ -142,7 +142,7 @@ export default function AlertCard({ crossingId, lane, laneLabel, currentWait }: 
             setRepeat(v);
             if (status !== "saving") setStatus("idle");
           }}
-          trackColor={{ false: colors.slate[700], true: colors.blue[500] }}
+          trackColor={{ false: "#3A4A63", true: colors.blue[500] }}
           thumbColor={colors.white}
           accessibilityLabel={t("alerts.repeat")}
         />
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.veryMuted,
     textTransform: "uppercase",
     letterSpacing: 0.8,
@@ -213,8 +213,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "rgba(59,130,246,0.10)",
   },
-  activeText: { flex: 1, fontFamily: "DMSans-Medium", fontSize: 12, color: colors.text.primary },
-  removeText: { fontFamily: "DMSans-Bold", fontSize: 12, color: colors.blue[400] },
+  activeText: { flex: 1, fontFamily: "DMSans-Medium", fontSize: 13, color: colors.text.primary },
+  removeText: { fontFamily: "DMSans-Bold", fontSize: 13, color: colors.blue[400] },
   prompt: { fontFamily: "DMSans-Regular", fontSize: 13, color: colors.text.secondary },
   chips: { flexDirection: "row", gap: 6 },
   chip: {
@@ -228,21 +228,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy[900],
   },
   chipActive: { backgroundColor: colors.blue[500], borderColor: colors.blue[500] },
-  chipText: { fontFamily: "DMSans-SemiBold", fontSize: 12, color: colors.text.secondary },
+  chipText: { fontFamily: "DMSans-SemiBold", fontSize: 13, color: colors.text.secondary },
   chipTextActive: { color: colors.white },
   repeatRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   repeatLabel: { fontFamily: "DMSans-SemiBold", fontSize: 13, color: colors.text.primary },
-  hint: { fontFamily: "DMSans-Regular", fontSize: 11, color: "#64748B", marginTop: 1 },
+  hint: { fontFamily: "DMSans-Regular", fontSize: 12, color: "#8A9AB2", marginTop: 1 },
   saveBtn: {
     alignItems: "center",
-    paddingVertical: 11,
+    paddingVertical: 13,
     borderRadius: 10,
-    backgroundColor: colors.blue[500],
+    backgroundColor: colors.text.primary, // primary buttons are light; blue is kept for selected states
     overflow: "hidden",
   },
   saveBtnDisabled: { opacity: 0.45 },
-  saveText: { fontFamily: "DMSans-Bold", fontSize: 13, color: colors.white },
-  ok: { fontFamily: "DMSans-Medium", fontSize: 12, color: colors.status.green },
-  problem: { fontFamily: "DMSans-Regular", fontSize: 12, color: colors.text.secondary },
-  link: { fontFamily: "DMSans-Bold", fontSize: 12, color: colors.blue[400], marginTop: 4 },
+  saveText: { fontFamily: "DMSans-Bold", fontSize: 14, color: colors.navy[900] },
+  ok: { fontFamily: "DMSans-Medium", fontSize: 13, color: colors.status.green },
+  problem: { fontFamily: "DMSans-Regular", fontSize: 13, color: colors.text.secondary },
+  link: { fontFamily: "DMSans-Bold", fontSize: 13, color: colors.blue[400], marginTop: 4 },
 });

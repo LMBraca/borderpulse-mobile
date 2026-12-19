@@ -38,7 +38,7 @@ export default function MapScreen() {
   const customMapStyle = useMemo(
     () => [
       { elementType: "geometry", stylers: [{ color: "#0A1628" }] },
-      { elementType: "labels.text.fill", stylers: [{ color: "#64748B" }] },
+      { elementType: "labels.text.fill", stylers: [{ color: "#8A9AB2" }] },
       { elementType: "labels.text.stroke", stylers: [{ color: "#060E1A" }] },
       {
         featureType: "road",
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.slate[500],
     marginTop: 2,
   },
@@ -278,18 +278,18 @@ const styles = StyleSheet.create({
   },
   calloutUnit: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.slate[400],
   },
   calloutNoData: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.slate[500],
     marginTop: 4,
   },
   calloutTap: {
     fontFamily: "DMSans-Regular",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.slate[600],
     marginTop: 4,
   },
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.slate[400],
   },
 });

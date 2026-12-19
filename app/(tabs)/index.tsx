@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import {
+  Image,
   View,
   Text,
   TextInput,
@@ -17,7 +18,7 @@ import Animated, {
   FadeInDown,
 } from "react-native-reanimated";
 import { BlurView } from "expo-blur";
-import { type CrossingSummary, areasWestToEast, sortByDistance, formatDistance } from "@/lib/shared";
+import { type CrossingSummary, areasWestToEast, sortByDistance, formatDistance, foldText } from "@/lib/shared";
 import { useCrossings } from "@/hooks/useApi";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -37,30 +38,6 @@ interface Section {
   title: string;
   data: CrossingSummary[];
   distances?: string[]; // parallel to data, when sorted by distance
-}
-
-function LiveDot() {
-  const opacity = useSharedValue(1);
-  useEffect(() => {
-    opacity.value = withRepeat(
-      withSequence(
-        withTiming(0.35, { duration: 1000 }),
-        withTiming(1, { duration: 1000 })
-      ),
-      -1
-    );
-  }, []);
-  const animStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 2 }}>
-      <Animated.View
-        style={[{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.status.green }, animStyle]}
-      />
-      <Text style={{ fontFamily: "SpaceGrotesk-Bold", fontSize: 10, color: colors.status.green, letterSpacing: 0.5 }}>
-        LIVE
-      </Text>
-    </View>
-  );
 }
 
 export default function HomeScreen() {
@@ -138,13 +115,9 @@ export default function HomeScreen() {
     const filtered = crossings.filter((c) => {
       if (area && c.area !== area) return false;
       if (!search) return true;
-      const q = search.toLowerCase();
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.cityUs.toLowerCase().includes(q) ||
-        c.cityMx.toLowerCase().includes(q) ||
-        c.stateUs.toLowerCase().includes(q)
-      );
+      // Accent-insensitive, so "juarez" finds Juárez
+      const q = foldText(search.trim());
+      return [c.name, c.cityUs, c.cityMx, c.stateUs].some((v) => foldText(v).includes(q));
     });
 
     if (nearMe.here) {
@@ -158,9 +131,9 @@ export default function HomeScreen() {
     }
 
     const favorites = filtered.filter((c) => favIds.includes(c.id));
-    const others = filtered.filter((c) => !favIds.includes(c.id));
 
-    const grouped = others.reduce<Record<string, CrossingSummary[]>>(
+    // Saved crossings also stay in their state group (as on the website), so saving one never moves the list
+    const grouped = filtered.reduce<Record<string, CrossingSummary[]>>(
       (acc, c) => {
         const key = (c.stateUs || "Other").toUpperCase();
         if (!acc[key]) acc[key] = [];
@@ -193,12 +166,12 @@ export default function HomeScreen() {
   const flatData = useMemo(() => {
     const items: (
       | { type: "header"; title: string }
-      | { type: "card"; crossing: CrossingSummary; distance?: string }
+      | { type: "card"; crossing: CrossingSummary; distance?: string; section: string }
     )[] = [];
     for (const section of sections) {
       items.push({ type: "header", title: section.title });
       section.data.forEach((crossing, i) => {
-        items.push({ type: "card", crossing, distance: section.distances?.[i] });
+        items.push({ type: "card", crossing, distance: section.distances?.[i], section: section.title });
       });
     }
     return items;
@@ -258,7 +231,8 @@ export default function HomeScreen() {
   const keyExtractor = useCallback(
     (item: (typeof flatData)[0], index: number) => {
       if (item.type === "header") return `header-${item.title}`;
-      return `card-${item.crossing.id}`;
+      // A saved crossing appears twice (Saved and its state), so the key includes the section
+      return `card-${item.section}-${item.crossing.id}`;
     },
     []
   );
@@ -271,25 +245,57 @@ export default function HomeScreen() {
           <BlurView tint="dark" intensity={60} style={StyleSheet.absoluteFill} />
         )}
         <View style={styles.headerTop}>
-          <View>
-            <LiveDot />
+          {/* Same brand mark as the website: the light logo, not a flashing dot */}
+          <View style={styles.brand}>
+            <Image source={require("@/assets/images/logo-light.png")} style={styles.brandLogo} accessibilityIgnoresInvertColors />
             <Text style={styles.title}>{t("common.appName")}</Text>
           </View>
           <View style={styles.headerButtons}>
-          <Pressable
-            onPress={toggleView}
-            accessibilityRole="button"
-            accessibilityLabel={view === "cards" ? t("home.viewCompact") : t("home.viewCards")}
-            testID="toggle-view"
-            android_ripple={androidRipple()}
-            style={({ pressed }) => [styles.refreshBtn, pressed && styles.refreshBtnPressed]}
-          >
-            {view === "cards" ? (
-              <Rows3 size={13} color={colors.text.muted} strokeWidth={1.8} />
-            ) : (
-              <LayoutGrid size={13} color={colors.text.muted} strokeWidth={1.8} />
+            <Pressable
+              onPress={toggleView}
+              accessibilityRole="button"
+              accessibilityLabel={view === "cards" ? t("home.viewCompact") : t("home.viewCards")}
+              testID="toggle-view"
+              android_ripple={androidRipple()}
+              style={({ pressed }) => [styles.iconBtn, pressed && styles.refreshBtnPressed]}
+            >
+              {view === "cards" ? (
+                <Rows3 size={17} color={colors.text.secondary} strokeWidth={1.8} />
+              ) : (
+                <LayoutGrid size={17} color={colors.text.secondary} strokeWidth={1.8} />
+              )}
+            </Pressable>
+            <Pressable
+              onPress={handleManualRefresh}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.refresh")}
+              android_ripple={androidRipple()}
+              style={({ pressed }) => [styles.iconBtn, pressed && styles.refreshBtnPressed]}
+            >
+              <RefreshCw size={16} color={colors.text.secondary} strokeWidth={1.8} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Search, with Near me beside it so its label always fits */}
+        <View style={styles.searchRow}>
+          <View style={styles.searchContainer}>
+            <Search size={15} color={colors.text.muted} style={styles.searchIcon} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t("home.searchPlaceholder")}
+              placeholderTextColor={colors.text.muted}
+              style={styles.searchInput}
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")} style={styles.clearBtn} hitSlop={8} accessibilityRole="button">
+                <X size={15} color={colors.text.muted} />
+              </Pressable>
             )}
-          </Pressable>
+          </View>
           <Pressable
             onPress={() => {
               hapticTap("selection");
@@ -301,41 +307,14 @@ export default function HomeScreen() {
             testID="near-me"
             android_ripple={androidRipple()}
             style={({ pressed }) => [
-              styles.refreshBtn,
+              styles.nearBtn,
               nearMe.here && styles.nearBtnActive,
               (pressed || nearMe.locating) && styles.refreshBtnPressed,
             ]}
           >
-            <LocateFixed size={12} color={nearMe.here ? "#93C5FD" : colors.text.muted} strokeWidth={1.8} />
-            <Text style={[styles.refreshText, nearMe.here && { color: "#93C5FD" }]}>{t("home.nearMe")}</Text>
+            <LocateFixed size={15} color={nearMe.here ? "#93C5FD" : colors.text.secondary} strokeWidth={1.8} />
+            <Text style={[styles.nearText, nearMe.here && { color: "#93C5FD" }]}>{t("home.nearMe")}</Text>
           </Pressable>
-          <Pressable
-            onPress={handleManualRefresh}
-            android_ripple={androidRipple()}
-            style={({ pressed }) => [styles.refreshBtn, pressed && styles.refreshBtnPressed]}
-          >
-            <RefreshCw size={12} color={colors.text.muted} strokeWidth={1.5} />
-            <Text style={styles.refreshText}>{t("common.refresh")}</Text>
-          </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.searchContainer}>
-          <Search size={14} color={colors.text.veryMuted} style={styles.searchIcon} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={t("home.searchPlaceholder")}
-            placeholderTextColor={colors.text.veryMuted}
-            style={styles.searchInput}
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")} style={styles.clearBtn}>
-              <X size={13} color={colors.text.veryMuted} />
-            </Pressable>
-          )}
         </View>
 
         <AreaChips areas={areas} selected={area} onSelect={setArea} />
@@ -386,9 +365,11 @@ export default function HomeScreen() {
           data={flatData}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
+          // When the Saved section appears above, keep what's on screen where it is instead of jumping
+          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: 16 + (isIOS ? 84 : 16) },
+            { paddingBottom: 16 + (isIOS ? 92 : 16) },
           ]}
           refreshControl={
             <RefreshControl
@@ -400,7 +381,11 @@ export default function HomeScreen() {
             />
           }
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={view === "compact" && flatData.length > 0 ? CrossingRowHeader : null}
+          ListHeaderComponent={
+            view === "compact" && flatData.length > 0 ? (
+              <CrossingRowHeader label={area ? t(`areas.${area}`, { defaultValue: area }) : undefined} />
+            ) : null
+          }
           ListEmptyComponent={
             search ? (
               <View style={styles.emptyContainer}>
@@ -418,6 +403,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  brand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  brandLogo: { width: 28, height: 28 },
   container: {
     flex: 1,
     backgroundColor: colors.navy[950],
@@ -433,7 +420,7 @@ const styles = StyleSheet.create({
   headerTop: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     marginBottom: 12,
     paddingTop: 8,
   },
@@ -459,14 +446,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
   },
+  iconBtn: {
+    width: 38,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    overflow: "hidden",
+  },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
+  nearBtn: {
+    height: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    overflow: "hidden",
+  },
+  nearText: { fontFamily: "DMSans-Medium", fontSize: 13, color: colors.text.primary },
   nearBtnActive: {
     backgroundColor: "rgba(96,165,250,0.14)",
     borderColor: "rgba(96,165,250,0.35)",
   },
   locStatus: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
-    color: "#64748B",
+    fontSize: 13,
+    color: "#8A9AB2",
     paddingHorizontal: 16,
     paddingTop: 10,
   },
@@ -475,10 +487,12 @@ const styles = StyleSheet.create({
   },
   refreshText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.muted,
   },
   searchContainer: {
+    flex: 1,
+    height: 42,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "rgba(255, 255, 255, 0.04)",
@@ -493,9 +507,9 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontFamily: "DMSans-Regular",
-    fontSize: 13,
-    color: colors.text.secondary,
-    paddingVertical: 10,
+    fontSize: 14,
+    color: colors.text.primary,
+    paddingVertical: 0,
   },
   clearBtn: {
     padding: 4,
@@ -515,7 +529,7 @@ const styles = StyleSheet.create({
   },
   sectionHeaderText: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 1.2,
     color: colors.text.veryMuted,
   },
@@ -568,7 +582,7 @@ const styles = StyleSheet.create({
   },
   staleText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: "rgba(212, 168, 71, 0.9)",
     flex: 1,
   },

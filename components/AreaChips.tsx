@@ -63,8 +63,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   chip: {
-    paddingHorizontal: 11,
-    paddingVertical: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontFamily: "DMSans-Medium",
-    fontSize: 12,
-    color: "#64748B",
+    fontSize: 13,
+    color: "#8A9AB2",
   },
   chipTextActive: {
     color: colors.text.primary,

@@ -35,6 +35,9 @@ const TRAFFIC_COLOR = [
   "#475569",
 ] as const;
 
+/** False when the build has no Mapbox key, so screens can leave the traffic section out entirely. */
+export const trafficMapAvailable = mapboxToken.length > 0;
+
 export default function TrafficMapView({
   latitude,
   longitude,
@@ -68,15 +71,8 @@ export default function TrafficMapView({
     }
   };
 
-  if (!mapboxToken) {
-    return (
-      <View style={styles.fallback}>
-        <Text style={styles.fallbackText}>
-          Set EXPO_PUBLIC_MAPBOX_TOKEN to enable traffic map
-        </Text>
-      </View>
-    );
-  }
+  // Without a key there is no map to show; the crossing screen hides the whole section (see trafficMapAvailable)
+  if (!mapboxToken) return null;
 
   return (
     <View style={styles.container}>
@@ -215,13 +211,13 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.muted,
     textAlign: "center",
   },
   errorText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.muted,
     textAlign: "center",
   },
@@ -237,7 +233,7 @@ const styles = StyleSheet.create({
   },
   fallbackText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.slate[600],
     textAlign: "center",
   },

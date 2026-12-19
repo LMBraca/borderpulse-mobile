@@ -40,26 +40,26 @@ export const typography = StyleSheet.create({
   },
   bodySmall: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 16,
-    color: "#475569",
+    color: "#8A9AB2",
   },
   caption: {
     fontFamily: "DMSans-Medium",
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 14,
-    color: "#475569",
+    color: "#8A9AB2",
   },
   tabLabel: {
     fontFamily: "SpaceGrotesk-Medium",
-    fontSize: 10,
+    fontSize: 11,
   },
   sectionHeader: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    color: "#334155",
+    color: "#7B8BA3",
   },
   waitTimeLarge: {
     fontFamily: "SpaceGrotesk-Bold",

@@ -8,3 +8,6 @@ export * from "./geo";
 export * from "./weekly";
 export * from "./laneCompare";
 export * from "./alerts";
+export * from "./chartScale";
+export * from "./text";
+export * from "./insight";

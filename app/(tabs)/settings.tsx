@@ -20,7 +20,9 @@ import {
   Github,
   Coffee,
   Thermometer,
+  ChevronDown,
 } from "lucide-react-native";
+import Constants from "expo-constants";
 import { BlurView } from "expo-blur";
 import { BORDER_TIMEZONES, LANE_CODES } from "@/lib/shared";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -35,6 +37,7 @@ const FEEDBACK_URL = "https://cronoborder.com/api/feedback";
 type FeedbackType = "bug" | "feature" | "other";
 
 export default function SettingsScreen() {
+  const [openPicker, setOpenPicker] = useState<"tz" | "lane" | null>(null);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
@@ -94,7 +97,7 @@ export default function SettingsScreen() {
 
       <View style={styles.content}>
         {/* Language + Timezone + Crossing type */}
-        <Text style={styles.groupLabel}>PREFERENCES</Text>
+        <Text style={styles.groupLabel}>{t("settings.preferencesGroup")}</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Languages size={18} color={colors.slate[400]} />
@@ -140,6 +143,7 @@ export default function SettingsScreen() {
               <Text style={styles.cardDesc}>{t("settings.timezoneDesc")}</Text>
             </View>
           </View>
+          {openPicker === "tz" ? (
           <View style={styles.optionCol}>
             {BORDER_TIMEZONES.map((tz) => (
               <Pressable
@@ -147,6 +151,7 @@ export default function SettingsScreen() {
                 onPress={() => {
                   hapticTap("selection");
                   setTimezone(tz.value);
+                  setOpenPicker(null);
                 }}
                 android_ripple={androidRipple()}
                 style={({ pressed }) => [
@@ -162,11 +167,25 @@ export default function SettingsScreen() {
                     timezone === tz.value && styles.optionTextActive,
                   ]}
                 >
-                  {tz.label}
+                  {t(`settings.tz.${tz.value.replace("/", "_")}`, { defaultValue: tz.label })}
                 </Text>
               </Pressable>
             ))}
           </View>
+          ) : (
+            <Pressable
+              onPress={() => {
+                hapticTap("selection");
+                setOpenPicker("tz");
+              }}
+              android_ripple={androidRipple()}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.pickerRow, pressed && styles.optionButtonPressed]}
+            >
+              <Text style={styles.pickerValue} numberOfLines={1}>{t(`settings.tz.${timezone.replace("/", "_")}`, { defaultValue: timezone })}</Text>
+              <ChevronDown size={16} color={colors.text.secondary} />
+            </Pressable>
+          )}
         </View>
 
         {/* Crossing type */}
@@ -180,6 +199,7 @@ export default function SettingsScreen() {
               </Text>
             </View>
           </View>
+          {openPicker === "lane" ? (
           <View style={styles.optionCol}>
             {LANE_CODES.map((code) => (
               <Pressable
@@ -187,6 +207,7 @@ export default function SettingsScreen() {
                 onPress={() => {
                   hapticTap("selection");
                   setPreferredLane(code as LaneCode);
+                  setOpenPicker(null);
                 }}
                 android_ripple={androidRipple()}
                 style={({ pressed }) => [
@@ -207,10 +228,24 @@ export default function SettingsScreen() {
               </Pressable>
             ))}
           </View>
+          ) : (
+            <Pressable
+              onPress={() => {
+                hapticTap("selection");
+                setOpenPicker("lane");
+              }}
+              android_ripple={androidRipple()}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.pickerRow, pressed && styles.optionButtonPressed]}
+            >
+              <Text style={styles.pickerValue} numberOfLines={1}>{t(`lanes.full.${preferredLane}`)}</Text>
+              <ChevronDown size={16} color={colors.text.secondary} />
+            </Pressable>
+          )}
         </View>
 
         {/* Temperature unit */}
-        <Text style={styles.groupLabel}>DISPLAY</Text>
+        <Text style={styles.groupLabel}>{t("settings.displayGroup")}</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Thermometer size={18} color={colors.slate[400]} />
@@ -256,7 +291,6 @@ export default function SettingsScreen() {
         <MyAlertsList />
 
         {/* Feedback */}
-        <Text style={styles.groupLabel}>FEEDBACK</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <MessageCircle size={18} color={colors.slate[400]} />
@@ -363,7 +397,6 @@ export default function SettingsScreen() {
         </View>
 
         {/* About */}
-        <Text style={styles.groupLabel}>ABOUT</Text>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Info size={18} color={colors.slate[400]} />
@@ -373,6 +406,11 @@ export default function SettingsScreen() {
           <Text style={[styles.aboutText, { marginTop: 8 }]}>
             {t("settings.aboutText2")}
           </Text>
+          {Constants.expoConfig?.version ? (
+            <Text style={[styles.aboutText, { marginTop: 8, color: colors.text.muted }]}>
+              {t("settings.version", { version: Constants.expoConfig.version })}
+            </Text>
+          ) : null}
           <View style={styles.linksRow}>
             <Pressable
               onPress={() => {
@@ -396,7 +434,7 @@ export default function SettingsScreen() {
               style={({ pressed }) => [styles.linkBtn, pressed && styles.linkBtnPressed]}
             >
               <Coffee size={14} color={colors.slate[500]} />
-              <Text style={styles.linkText}>Buy me a coffee</Text>
+              <Text style={styles.linkText}>{t("nav.buyMeACoffee")}</Text>
             </Pressable>
           </View>
         </View>
@@ -433,13 +471,30 @@ const styles = StyleSheet.create({
   },
   groupLabel: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.veryMuted,
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    marginBottom: 8,
+    marginTop: 10,
+    marginBottom: -10,
     paddingLeft: 2,
   },
+  pickerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    // Same inset as the option pills in the other cards
+    marginHorizontal: 16,
+    marginBottom: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "rgba(255,255,255,0.04)",
+  },
+  pickerValue: { flex: 1, fontFamily: "DMSans-Medium", fontSize: 14, color: colors.text.primary },
   card: {
     borderRadius: 16,
     backgroundColor: colors.card,
@@ -464,7 +519,7 @@ const styles = StyleSheet.create({
   },
   cardDesc: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.veryMuted,
     marginTop: 2,
   },
@@ -503,7 +558,7 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontFamily: "DMSans-Medium",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.muted,
   },
   optionTextActive: {
@@ -550,12 +605,12 @@ const styles = StyleSheet.create({
   },
   successText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.status.green,
   },
   errorText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.status.red,
   },
   submitBtn: {
@@ -575,7 +630,7 @@ const styles = StyleSheet.create({
   },
   submitBtnText: {
     fontFamily: "DMSans-Medium",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.secondary,
   },
   aboutText: {
@@ -609,7 +664,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.veryMuted,
   },
 });

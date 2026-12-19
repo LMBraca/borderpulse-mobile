@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   RefreshControl,
   Linking,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Heart, Video, ExternalLink } from "lucide-react-native";
@@ -32,7 +32,7 @@ import WaitTimeChart from "@/components/WaitTimeChart";
 import WeeklyPattern from "@/components/WeeklyPattern";
 import LaneComparisonCard from "@/components/LaneComparisonCard";
 import AlertCard from "@/components/AlertCard";
-import TrafficMapView from "@/components/TrafficMapView";
+import TrafficMapView, { trafficMapAvailable } from "@/components/TrafficMapView";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import { colors } from "@/theme/colors";
 
@@ -52,11 +52,33 @@ export default function CrossingDetailScreen() {
   const { t, i18n } = useTranslation();
 
   const [selectedLane, setSelectedLane] = useState<LaneTab>("standard_vehicle");
-  const { timezone } = usePreferences();
+  const { timezone, preferredLane } = usePreferences();
+  const scrollRef = useRef<ScrollView>(null);
+
+  // The screen is reused between crossings: always start at the top
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, [crossingId])
+  );
   const { isFavorite, toggle } = useFavorites();
   const fav = isFavorite(crossingId);
 
   const { data: crossing, isLoading, refetch } = useCrossing(crossingId);
+
+  // Open on the lane chosen in Settings if it has a wait now, else the first lane that does; never on an empty lane
+  useEffect(() => {
+    if (!crossing) return;
+    const hasWait = (lane: string) => crossing.lanes.some((l) => l.laneType === lane && !l.isClosed && l.waitMinutes !== null);
+    const order = LANE_CODES as readonly string[];
+    const pick =
+      (hasWait(preferredLane) && preferredLane) ||
+      order.find(hasWait) ||
+      order.find((lane) => crossing.lanes.some((l) => l.laneType === lane && l.isClosed)) ||
+      "standard_vehicle";
+    setSelectedLane(pick as LaneTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crossing?.id]);
 
   const { data: predictions } = usePredictions(
     crossingId,
@@ -120,10 +142,11 @@ export default function CrossingDetailScreen() {
   }
 
   const primaryLane = crossing.lanes.find((l) => l.laneType === selectedLane);
+  // Only lanes this crossing actually reports (a wait or "closed"); if none report, show them all
   const knownLanes = new Set<string>(LANE_CODES);
-  const availableLanes = crossing.lanes
-    .map((l) => l.laneType as LaneTab)
-    .filter((l) => knownLanes.has(l));
+  const known = crossing.lanes.filter((l) => knownLanes.has(l.laneType));
+  const reporting = known.filter((l) => l.waitMinutes !== null || l.isClosed);
+  const availableLanes = (reporting.length ? reporting : known).map((l) => l.laneType as LaneTab);
 
   const heroMinutes = primaryLane?.waitMinutes ?? null;
   const heroIsClosed = primaryLane?.isClosed ?? false;
@@ -158,11 +181,14 @@ export default function CrossingDetailScreen() {
         <Pressable
           onPress={handleFav}
           android_ripple={androidRipple("rgba(255,255,255,0.08)", true)}
-          hitSlop={8}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={fav ? t("common.unsave") : t("common.save")}
+          accessibilityState={{ selected: fav }}
           style={styles.favBtn}
         >
           <Heart
-            size={20}
+            size={22}
             color={fav ? colors.status.red : colors.text.veryMuted}
             fill={fav ? colors.status.red : "transparent"}
             strokeWidth={fav ? 0 : 1.8}
@@ -171,6 +197,7 @@ export default function CrossingDetailScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 56 + insets.bottom + 16 }}
         refreshControl={
@@ -182,13 +209,8 @@ export default function CrossingDetailScreen() {
           />
         }
       >
-        {/* Lane tabs */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.laneTabs}
-          style={styles.laneTabsContainer}
-        >
+        {/* Lane tabs: wrap onto a second row rather than hiding lanes off screen */}
+        <View style={styles.laneTabs} accessibilityRole="tablist">
           {availableLanes.map((lane) => {
             const l = crossing.lanes.find((x) => x.laneType === lane);
             const s = getWaitStatus(l?.waitMinutes ?? null, l?.isClosed);
@@ -219,7 +241,7 @@ export default function CrossingDetailScreen() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
         {/* Posted hours + open now */}
         {crossing.hours ? (
@@ -339,14 +361,16 @@ export default function CrossingDetailScreen() {
           </View>
         </View>
 
-        {/* Traffic map */}
-        <View style={styles.trafficMapContainer}>
-          <Text style={styles.sectionLabel}>{t("crossing.trafficMap")}</Text>
-          <TrafficMapView
-            latitude={crossing.latitude}
-            longitude={crossing.longitude}
-          />
-        </View>
+        {/* Traffic map: only when the build has a Mapbox key. The label sits outside the map's own frame. */}
+        {trafficMapAvailable && (
+          <View style={styles.trafficSection}>
+            <Text style={styles.sectionLabel}>{t("crossing.trafficMap")}</Text>
+            <TrafficMapView
+              latitude={crossing.latitude}
+              longitude={crossing.longitude}
+            />
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -388,7 +412,7 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.muted,
   },
   favBtn: {
@@ -412,6 +436,7 @@ const styles = StyleSheet.create({
   laneTabsContainer: {},
   laneTabs: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -426,7 +451,9 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "transparent",
+    // A faint outline keeps wrapped tabs reading as tabs, not a list
+    borderColor: "rgba(255,255,255,0.07)",
+    backgroundColor: "rgba(255,255,255,0.02)",
     flexShrink: 0,
   },
   laneTabActive: {
@@ -435,7 +462,7 @@ const styles = StyleSheet.create({
   },
   laneTabText: {
     fontFamily: "DMSans-Medium",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.muted,
     flexShrink: 0,
   },
@@ -444,12 +471,12 @@ const styles = StyleSheet.create({
   },
   laneTabWait: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 12,
+    fontSize: 13,
     fontVariant: ["tabular-nums"],
   },
   laneTabClosed: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.veryMuted,
   },
   cameraRow: {
@@ -472,7 +499,7 @@ const styles = StyleSheet.create({
   },
   cameraText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: "#93C5FD",
   },
   hoursRow: {
@@ -485,17 +512,17 @@ const styles = StyleSheet.create({
   },
   hoursLabel: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.veryMuted,
   },
   hoursValue: {
     fontFamily: "DMSans-Medium",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.text.secondary,
   },
   hoursOpen: {
     fontFamily: "DMSans-Bold",
-    fontSize: 11,
+    fontSize: 12,
   },
   noticeBox: {
     marginHorizontal: 16,
@@ -509,7 +536,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     color: "rgba(212, 168, 71, 0.95)",
   },
   noticeLabel: {
@@ -553,12 +580,12 @@ const styles = StyleSheet.create({
   },
   heroLanesOpen: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.veryMuted,
   },
   sectionLabel: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.veryMuted,
     textTransform: "uppercase",
     letterSpacing: 0.8,
@@ -581,18 +608,14 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.veryMuted,
     textTransform: "uppercase",
     letterSpacing: 0.8,
     marginBottom: 6,
   },
-  trafficMapContainer: {
+  trafficSection: {
     marginHorizontal: 16,
     marginBottom: 16,
-    borderRadius: 16,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
 });

@@ -41,6 +41,10 @@ function CrossingCard({
   const activeLanes = crossing.lanes.filter(
     (l) => l.waitMinutes !== null || l.isClosed
   );
+  const openLanes = activeLanes.filter((l) => !l.isClosed && l.waitMinutes !== null);
+  const closedLanes = activeLanes.filter((l) => l.isClosed);
+  const shortLabel = (lane: { laneType: string; laneTypeLabel: string }) =>
+    t(`lanes.short.${lane.laneType}`, { defaultValue: lane.laneTypeLabel });
 
   const preferred = activeLanes.find(
     (l) => l.laneType === preferredLane && !l.isClosed && l.waitMinutes !== null
@@ -71,7 +75,7 @@ function CrossingCard({
       : null;
 
   const formatAgo = (dateStr: string | null) => {
-    if (!dateStr) return t("common.noData");
+    if (!dateStr) return "";
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
     if (mins < 1) return t("common.justNow");
@@ -104,7 +108,7 @@ function CrossingCard({
       <View style={styles.topRow}>
         <View style={styles.nameContainer}>
           <View style={styles.nameRow}>
-            <Text style={styles.name} numberOfLines={1}>
+            <Text style={styles.name} numberOfLines={2}>
               {crossing.name}
             </Text>
             {trend && trend.Icon && (
@@ -125,6 +129,7 @@ function CrossingCard({
         <View style={styles.rightInfo}>
           {/* Big wait number */}
           {headlineLane && (
+            <View style={styles.waitCol}>
             <View style={styles.waitNumRow}>
               {headlineLane.isClosed ? (
                 <Text style={[styles.waitNumClosed, { color: headlineColor }]}>
@@ -141,15 +146,21 @@ function CrossingCard({
                 <Text style={[styles.waitNum, { color: colors.text.veryMuted }]}>—</Text>
               )}
             </View>
+            {/* Which lane the big number is */}
+            <Text style={styles.waitCaption}>{t("common.headlineLane", { lane: shortLabel(headlineLane) })}</Text>
+            </View>
           )}
           <Pressable
             onPress={handleFav}
-            hitSlop={10}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={fav ? t("common.unsave") : t("common.save")}
+            accessibilityState={{ selected: fav }}
             android_ripple={androidRipple("rgba(255,255,255,0.08)", true)}
             style={styles.favButton}
           >
             <Heart
-              size={16}
+              size={19}
               color={fav ? colors.status.red : colors.text.veryMuted}
               fill={fav ? colors.status.red : "transparent"}
               strokeWidth={fav ? 0 : 1.8}
@@ -161,22 +172,21 @@ function CrossingCard({
       {/* Lane row */}
       <View style={styles.laneSection}>
         <View style={styles.laneList}>
-          {activeLanes.map((lane) => {
-            const status = getWaitStatus(lane.waitMinutes, lane.isClosed);
-            const laneColor = STATUS_COLORS[status];
-            const label = t(`lanes.short.${lane.laneType}`, {
-              defaultValue: lane.laneTypeLabel,
-            });
+          {openLanes.length === 0 && <Text style={styles.laneLabel}>{t("common.noReports")}</Text>}
+          {openLanes.map((lane) => {
+            const status = getWaitStatus(lane.waitMinutes, false);
             return (
               <View key={lane.laneType} style={styles.laneItem}>
                 <StatusDot status={status} />
-                <Text style={styles.laneLabel}>{label}</Text>
-                <Text style={[styles.laneWait, { color: laneColor }]}>
-                  {lane.isClosed ? t("common.closed") : `${lane.waitMinutes}m`}
-                </Text>
+                <Text style={styles.laneLabel}>{shortLabel(lane)}</Text>
+                <Text style={[styles.laneWait, { color: STATUS_COLORS[status] }]}>{lane.waitMinutes}m</Text>
               </View>
             );
           })}
+          {/* Closed lanes collapse into one chip instead of a row of "Closed" */}
+          {closedLanes.length > 0 && (
+            <Text style={styles.closedChip}>{t("common.lanesClosed", { count: closedLanes.length })}</Text>
+          )}
         </View>
         <Text style={styles.ago}>{formatAgo(crossing.lastUpdated)}</Text>
       </View>
@@ -225,7 +235,7 @@ const styles = StyleSheet.create({
   },
   location: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.muted,
   },
   distance: {
@@ -234,7 +244,7 @@ const styles = StyleSheet.create({
   },
   closedBadge: {
     fontFamily: "DMSans-Bold",
-    fontSize: 9.5,
+    fontSize: 10.5,
     color: colors.text.muted,
     backgroundColor: "rgba(255,255,255,0.06)",
     borderRadius: 6,
@@ -251,6 +261,18 @@ const styles = StyleSheet.create({
     gap: 8,
     flexShrink: 0,
   },
+  waitCol: { alignItems: "flex-end" },
+  waitCaption: { fontFamily: "DMSans-Regular", fontSize: 11, color: colors.text.muted, marginTop: 2 },
+  closedChip: {
+    fontFamily: "DMSans-Regular",
+    fontSize: 12,
+    color: colors.text.muted,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    overflow: "hidden",
+  },
   waitNumRow: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -263,7 +285,7 @@ const styles = StyleSheet.create({
   },
   waitSuffix: {
     fontFamily: "SpaceGrotesk-Medium",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.veryMuted,
     marginLeft: 1,
   },
@@ -272,11 +294,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   favButton: {
-    padding: 2,
+    padding: 6,
+    marginRight: -6,
   },
   laneSection: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
     borderTopWidth: 1,
     borderTopColor: colors.borderFaint,
@@ -296,17 +319,17 @@ const styles = StyleSheet.create({
   },
   laneLabel: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.muted,
   },
   laneWait: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 11,
+    fontSize: 12,
     fontVariant: ["tabular-nums"],
   },
   ago: {
     fontFamily: "DMSans-Regular",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.veryMuted,
     flexShrink: 0,
   },

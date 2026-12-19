@@ -39,7 +39,8 @@ function WeeklyPattern({ crossingId, lane, laneLabel, timezone }: Props) {
   const today = localDow(history?.timezone ?? timezone);
   const weeks = Math.round((history?.days ?? 56) / 7);
 
-  if (isError) return null;
+  // Hidden until there's enough history to say something; a big empty frame reads as broken
+  if (isError || !grid || coverage(grid) < 0.5) return null;
 
   const dayName = (dow: number) => t(`weekly.days.${dow}`);
   const describe = (c: Cell) =>
@@ -54,15 +55,8 @@ function WeeklyPattern({ crossingId, lane, laneLabel, timezone }: Props) {
       <Text style={styles.title}>{t("weekly.title")}</Text>
       <Text style={styles.subtitle}>{t("weekly.subtitle", { lane: laneLabel, weeks })}</Text>
 
-      {isLoading && <SkeletonLoader height={150} borderRadius={8} />}
+      {(
 
-      {grid && coverage(grid) < 0.5 && (
-        <Text style={styles.notEnough} testID="weekly-not-enough">
-          {t("weekly.notEnough")}
-        </Text>
-      )}
-
-      {grid && coverage(grid) >= 0.5 && (
         <>
           <Text style={styles.readout} testID="weekly-readout">
             {picked ? describe(picked) : t("weekly.tapHint")}
@@ -159,28 +153,28 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: "SpaceGrotesk-Bold",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.veryMuted,
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
   subtitle: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.muted,
     marginTop: 4,
     marginBottom: 10,
   },
   notEnough: {
     fontFamily: "DMSans-Regular",
-    fontSize: 12,
-    color: "#64748B",
+    fontSize: 13,
+    color: "#8A9AB2",
     textAlign: "center",
     paddingVertical: 20,
   },
   readout: {
     fontFamily: "DMSans-Medium",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.secondary,
     marginBottom: 6,
   },
@@ -189,7 +183,7 @@ const styles = StyleSheet.create({
   dayLabel: {
     width: 28,
     fontFamily: "DMSans-Regular",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.text.muted,
   },
   dayLabelToday: { color: colors.text.primary, fontFamily: "DMSans-Bold" },
@@ -200,19 +194,19 @@ const styles = StyleSheet.create({
   axisLabel: {
     flex: 1,
     fontFamily: "DMSans-Regular",
-    fontSize: 9,
+    fontSize: 10,
     color: colors.text.veryMuted,
     overflow: "visible",
   },
   legend: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 10 },
-  legendText: { fontFamily: "DMSans-Regular", fontSize: 10, color: "#64748B" },
+  legendText: { fontFamily: "DMSans-Regular", fontSize: 11, color: "#8A9AB2" },
   swatch: { width: 14, height: 10, borderRadius: 2 },
   lightestHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14, marginBottom: 8 },
   ringSwatch: { width: 10, height: 10, borderRadius: 2, borderWidth: 2, borderColor: RING },
   lightestRow: { flexDirection: "row", gap: 4 },
   lightestCell: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 8 },
   lightestToday: { backgroundColor: "rgba(255,255,255,0.06)" },
-  lightestDay: { fontFamily: "DMSans-Regular", fontSize: 10, color: colors.text.muted },
-  lightestHour: { fontFamily: "SpaceGrotesk-SemiBold", fontSize: 11, color: colors.slate[300], marginTop: 2 },
-  lightestMins: { fontFamily: "DMSans-Regular", fontSize: 10, color: "#64748B" },
+  lightestDay: { fontFamily: "DMSans-Regular", fontSize: 11, color: colors.text.muted },
+  lightestHour: { fontFamily: "SpaceGrotesk-SemiBold", fontSize: 12, color: colors.slate[300], marginTop: 2 },
+  lightestMins: { fontFamily: "DMSans-Regular", fontSize: 11, color: "#8A9AB2" },
 });

@@ -23,6 +23,8 @@ import {
   formatHourInTimezone,
 } from "@/lib/shared/timezone";
 import { colors } from "@/theme/colors";
+import { niceScale } from "@/lib/shared/chartScale";
+import { pickInsight } from "@/lib/shared/insight";
 
 interface WaitTimeChartProps {
   recentHistory: {
@@ -49,14 +51,14 @@ interface ChartPoint {
 const CHART_HEIGHT = 180;
 const PADDING = { top: 20, right: 12, bottom: 28, left: 36 };
 
-function formatHour(hour: number): string {
+function formatHourEn(hour: number): string {
   if (hour === 0) return "12a";
   if (hour < 12) return `${hour}a`;
   if (hour === 12) return "12p";
   return `${hour - 12}p`;
 }
 
-function formatHourLong(hour: number): string {
+function formatHourLongEn(hour: number): string {
   if (hour === 0) return "12 AM";
   if (hour < 12) return `${hour} AM`;
   if (hour === 12) return "12 PM";
@@ -116,7 +118,11 @@ export default function WaitTimeChart({
   laneTypeId,
   timezone,
 }: WaitTimeChartProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Spanish uses 24-hour times, like the website ("14:00")
+  const es = i18n.language.startsWith("es");
+  const formatHour = (hour: number) => (es ? `${hour}:00` : formatHourEn(hour));
+  const formatHourLong = (hour: number) => (es ? `${hour}:00` : formatHourLongEn(hour));
   const [width, setWidth] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
@@ -210,9 +216,8 @@ export default function WaitTimeChart({
   const allWaits = chartData.map((p) => p.actual ?? p.predicted ?? 0);
   const minWait = Math.min(...allWaits);
   const maxWait = Math.max(...allWaits);
-  const yPad = Math.max(2, (maxWait - minWait) * 0.15);
-  const yMin = Math.max(0, Math.floor(minWait - yPad));
-  const yMax = Math.ceil(maxWait + yPad);
+  // Round-number axis (130/140/150), not the data's own values
+  const { lo: yMin, hi: yMax, ticks: yTicks } = niceScale(minWait, maxWait);
   const yRange = yMax - yMin || 1;
 
   const xMin = chartData[0].x;
@@ -252,19 +257,6 @@ export default function WaitTimeChart({
     chartData.some((p) => p.actual !== null) &&
     chartData.some((p) => p.predicted !== null && p.actual === null);
 
-  const bestHourX =
-    bestTime?.bestHour != null && bestTime.bestHour > currentHour
-      ? toSvgX(
-          new Date(
-            new Date().getFullYear(),
-            new Date().getMonth(),
-            new Date().getDate(),
-            bestTime.bestHour,
-            0,
-            0
-          ).getTime()
-        )
-      : null;
 
   const xTimeTicks: { x: number; label: string }[] = (() => {
     const totalHours = (xMax - xMin) / 3600000;
@@ -292,10 +284,6 @@ export default function WaitTimeChart({
     return result;
   })();
 
-  const yTickCount = 4;
-  const yTicks = Array.from({ length: yTickCount + 1 }, (_, i) =>
-    Math.round(yMin + (yRange * i) / yTickCount)
-  );
 
   const selected = selectedIndex !== null ? chartData[selectedIndex] : null;
 
@@ -309,18 +297,19 @@ export default function WaitTimeChart({
     if (!bestTime || bestTime.bestHour == null || bestTime.bestWait == null) {
       return null;
     }
-    const current = bestTime.currentWait ?? bestTime.bestWait;
-    // Negative savings means NOW is already better than the best forecast
-    if (current <= bestTime.bestWait) return t("chart.bestNow");
-    const savings = current - bestTime.bestWait;
-    if (savings < 5) return t("chart.bestStable");
-    if (bestTime.bestHour <= currentHour) return t("chart.bestNow");
-    return t("chart.bestLater", {
-      time: formatHourLong(bestTime.bestHour),
-      wait: Math.round(bestTime.bestWait),
-      savings: Math.round(savings),
-      current: Math.round(current),
+    // Same rule as the website (lib/shared/insight): a climbing forecast is called out before "steady"
+    const insight = pickInsight({
+      current: bestTime.currentWait ?? bestTime.bestWait,
+      bestWait: bestTime.bestWait,
+      bestHour: bestTime.bestHour,
+      currentHour,
+      predictions,
     });
+    if (insight.kind === "rising") return t("chart.rising", { peak: insight.peak, time: formatHourLong(insight.hour) });
+    if (insight.kind === "later") {
+      return t("chart.bestLater", { time: formatHourLong(insight.hour), wait: insight.wait, savings: insight.savings, current: insight.current });
+    }
+    return insight.kind === "now" ? t("chart.bestNow") : t("chart.bestStable");
   })();
 
   return (
@@ -369,8 +358,9 @@ export default function WaitTimeChart({
                 key={`ylbl-${val}`}
                 x={PADDING.left - 6}
                 y={toSvgY(val) + 3}
-                fill="#475569"
-                fontSize={9}
+                fill="#8A9AB2"
+                fontSize={11}
+                fontFamily="DMSans-Regular"
                 textAnchor="end"
               >
                 {val}m
@@ -383,8 +373,9 @@ export default function WaitTimeChart({
                 key={`xlbl-${tick.x}`}
                 x={toSvgX(tick.x)}
                 y={CHART_HEIGHT - 4}
-                fill="#475569"
-                fontSize={9}
+                fill="#8A9AB2"
+                fontSize={11}
+                fontFamily="DMSans-Regular"
                 textAnchor="middle"
               >
                 {tick.label}
@@ -435,8 +426,9 @@ export default function WaitTimeChart({
                 <SvgText
                   x={nowX}
                   y={PADDING.top - 4}
-                  fill="#64748B"
-                  fontSize={9}
+                  fill="#8A9AB2"
+                  fontSize={11}
+                  fontFamily="DMSans-Regular"
                   textAnchor="middle"
                 >
                   {t("chart.now")}
@@ -444,19 +436,6 @@ export default function WaitTimeChart({
               </>
             )}
 
-            {/* Best time line */}
-            {bestHourX !== null && (
-              <Line
-                x1={bestHourX}
-                y1={PADDING.top}
-                x2={bestHourX}
-                y2={bottomY}
-                stroke="#34D399"
-                strokeWidth={1}
-                strokeDasharray="3,3"
-                strokeOpacity={0.5}
-              />
-            )}
 
             {/* Touch targets */}
             {chartData.map((pt, i) => {
@@ -592,7 +571,7 @@ const styles = StyleSheet.create({
   },
   bestTimeLow: {
     fontFamily: "DMSans-Regular",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.slate[600],
     marginTop: 4,
   },
@@ -609,18 +588,18 @@ const styles = StyleSheet.create({
   },
   tooltipTitle: {
     fontFamily: "SpaceGrotesk-SemiBold",
-    fontSize: 12,
+    fontSize: 13,
     color: colors.white,
   },
   tooltipRange: {
     fontFamily: "DMSans-Regular",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.slate[400],
     marginTop: 2,
   },
   tooltipType: {
     fontFamily: "DMSans-Regular",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.slate[600],
     marginTop: 2,
   },
@@ -641,7 +620,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontFamily: "DMSans-Regular",
-    fontSize: 10,
+    fontSize: 11,
     color: colors.slate[600],
   },
 });

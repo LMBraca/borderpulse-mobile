@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Home, Map, Heart, Settings } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { colors } from "@/theme/colors";
 import { isIOS, hapticTap } from "@/theme/platform";
@@ -24,8 +25,15 @@ function TabBarBackground() {
   return <View style={[StyleSheet.absoluteFill, styles.androidTabBarBg]} />;
 }
 
+/**
+ * Bar height above the home indicator. Each tab is 5pt padding + a 28pt icon box + a 15pt label + 5pt padding = 53pt,
+ * so the bar itself must not add vertical padding (that's what squeezed the labels before).
+ */
+export const TAB_BAR_HEIGHT = 58;
+
 export default function TabLayout() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -39,22 +47,28 @@ export default function TabLayout() {
               borderTopWidth: StyleSheet.hairlineWidth,
               borderTopColor: "rgba(255,255,255,0.08)",
               elevation: 0,
+              height: TAB_BAR_HEIGHT + insets.bottom,
+              paddingTop: 0,
+              paddingBottom: insets.bottom,
             }
           : {
               backgroundColor: "transparent",
               borderTopWidth: 0,
               elevation: 8,
+              height: TAB_BAR_HEIGHT + insets.bottom,
+              paddingTop: 0,
+              paddingBottom: insets.bottom,
             },
         tabBarActiveTintColor: colors.text.primary,
         tabBarInactiveTintColor: colors.text.muted,
         tabBarLabelStyle: {
           fontFamily: "SpaceGrotesk-Medium",
-          fontSize: 10,
-          marginTop: -2,
+          fontSize: 11,
+          // An explicit line height gives the label a box tall enough for its descenders (they were clipped)
+          lineHeight: 15,
         },
+        // No vertical padding here: inside the standard 49pt bar it squeezed the labels to nothing
         tabBarItemStyle: {
-          paddingTop: 6,
-          paddingBottom: 6,
           borderRadius: 14,
           marginHorizontal: 2,
         },
@@ -71,7 +85,7 @@ export default function TabLayout() {
         options={{
           title: t("nav.home"),
           tabBarIcon: ({ color, focused }) => (
-            <Home size={18} color={color} strokeWidth={focused ? 2.2 : 1.5} />
+            <Home size={20} color={color} strokeWidth={focused ? 2.2 : 1.6} />
           ),
         }}
       />
@@ -80,7 +94,7 @@ export default function TabLayout() {
         options={{
           title: t("nav.map"),
           tabBarIcon: ({ color, focused }) => (
-            <Map size={18} color={color} strokeWidth={focused ? 2.2 : 1.5} />
+            <Map size={20} color={color} strokeWidth={focused ? 2.2 : 1.6} />
           ),
         }}
       />
@@ -89,7 +103,7 @@ export default function TabLayout() {
         options={{
           title: t("nav.saved"),
           tabBarIcon: ({ color, focused }) => (
-            <Heart size={18} color={color} strokeWidth={focused ? 2.2 : 1.5} />
+            <Heart size={20} color={color} strokeWidth={focused ? 2.2 : 1.6} />
           ),
         }}
       />
@@ -104,7 +118,7 @@ export default function TabLayout() {
         options={{
           title: t("nav.settings"),
           tabBarIcon: ({ color, focused }) => (
-            <Settings size={18} color={color} strokeWidth={focused ? 2.2 : 1.5} />
+            <Settings size={20} color={color} strokeWidth={focused ? 2.2 : 1.6} />
           ),
         }}
       />
